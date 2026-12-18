@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicine Manager</title>
+<link rel="icon" href="{% static "images/icon.jpg" %}" type="image/x-icon">
+<script src="https://code.jquery.com/jquery-4.0.0.js" integrity="sha256-9fsHeVnKBvqh3FB2HYu7g2xseAZ5MlN6Kz/qnkASV8U=" crossorigin="anonymous"></script>
+<link href="https://cdn.jsdelivr.net/npm/fastbootstrap@2.2.0/dist/css/fastbootstrap.min.css" rel="stylesheet" integrity="sha256-V6lu+OdYNKTKTsVFBuQsyIlDiRWiOmtC8VQ8Lzdm2i4=" crossorigin="anonymous">
+ 
+ 
+
+</head>
+<body class="bg-success-subtle" data-bs-target="#mainNavbar" data-bs-root-margin="0px 0px -40%" data-bs-smooth-scroll="true" tabindex="0"> 
+
+        <button style="display: none;" class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+        </button>
+  <section id="Navbar_section ">
+      <nav class="navbar navbar-expand-lg pb-3 pt-3 navbar-light border-bottom bg-success shadow-md" >
+            <div class="container-fluid ">
+             
+              <a class="navbar-brand" href="#"><img src="{% static "images\icon.png" %}" width="100" /></a>
+              </a>
+              
+             <nav aria-label="Page navigation example">
+                <ul class="pagination">
+                  <li class="page-item active  m-1"><a class="page-link text-bg-primary" href="#Home_Section"><h6>Home</h6></a></li>
+                  <li class="page-item m-1"><a class="page-link" href="#"><h6>Finance</h6></a></li>
+                  <li class="page-item m-1"><a class="page-link" href="#About_Section"><h6>About</h6></a></li>
+                </ul>
+              </nav>
+
+              <ul class="navbar-nav">
+                <li class="nav-item dropdown dropstart">
+                  <a class="avatar" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                    <img src="images\avatar.jpg" />
+                  </a>
+                  <ul class="dropdown-menu  " >
+                    <li><a class="dropdown-item" href="#">Settings</a></li>
+                    <li><a class="dropdown-item" href="#">Profile</a></li>
+                    <li><a class="dropdown-item" href="register.html" style="color: red;">Logout</a></li>
+                  </ul>
+                </li>
+              </ul>
+              
+            </div>
+          </nav>
+</section>
+
+<section id="Main_Content">
+   
+<div class="d-flex pt-3 mt-2 pr-2 border-3">
+    <div id="ZoneBarContent" class="col-2 mt-5 visible-sm" style="height: 100vh;"> 
+      <div class="nav flex-column nav-pills me-3" aria-orientation="vertical">
+        <button class="nav-link active" id="ParentTab1" data-bs-toggle="pill" data-bs-target="#v-pills-Daily" type="button" role="tab" aria-controls="v-pills-Daily" aria-selected="true"><h4>Daily</h4></button>
+        <button class="nav-link" id="ParentTab2" data-bs-toggle="pill" data-bs-target="#v-pills-Inventory" type="button" role="tab" aria-controls="v-pills-Inventory" aria-selected="false"><h4>Inventory</h4></button>
+      </div> 
+      
+  </div>
+  <button class="btn btn-default" type="button" id="ZoneBarBtn" style="height: 100vh;float: left;"data-bs-toggle="offcanvas" data-bs-target="#offcanvasExample" aria-controls="offcanvasExample"><img src="{% static "images\GreenArrow.jpg" %}" style="width: 20px;"></img></button>
+  
+
+ 
+
+  <div class="flex-fill col-8" style="width:256px">
+          
+      <div id="Daily_Elements">
+        <ul class="nav nav-fill nav-tabs" role="tablist">
+      <li class="nav-item" id="Dashboardtab_Li" role="presentation">
+          <button class="nav-link active" id="Dashboardtab_Btn" data-bs-toggle="tab" data-bs-target="#pane1" data-bs-file="dashboard.html" type="button" role="tab"> <h6>Dashboard</h6></button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Transactionstab_Btn" data-bs-toggle="tab" data-bs-target="#pane4" data-bs-file="transactions.html"  role="tab"> <h6>Transactions</h6> </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="LowStocktab_Btn" data-bs-toggle="tab" data-bs-target="#pane9" data-bs-file="low_stock.html"  role="tab"> <h6>Low Stock</h6> </button>
+        </li>
+      </ul>
+      </div>
+      <div id="Inventory_Elements">
+        
+      <ul class="nav nav-fill nav-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Inventorytab_Btn" data-bs-toggle="tab" data-bs-target="#pane2" data-bs-file="inventory.html"  role="tab"> <h6>Inventory</h6> </button>
+        </li>
+      <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Medicinetab_Btn" data-bs-toggle="tab" data-bs-target="#pane7" data-bs-file="medicine_management.html"  role="tab"> <h6>Medicine</h6> </button>
+        </li>
+      <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Supplierstab_Btn" data-bs-toggle="tab" data-bs-target="#pane8" data-bs-file="supplier_management.html"  role="tab"> <h6>Suppliers</h6> </button>
+        </li>
+      <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Batchtab_Btn" data-bs-toggle="tab" data-bs-target="#pane10" data-bs-file="batch_management.html"  role="tab"> <h6>Batch Management</h6> </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Expirytab_Btn" data-bs-toggle="tab" data-bs-target="#pane11" data-bs-file="expiry.html"  role="tab"> <h6>Expiry</h6> </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="Purchasetab_Btn" data-bs-toggle="tab" data-bs-target="#pane12" data-bs-file="purchase_management.html"  role="tab"> <h6>Purchases</h6> </button>
+        </li>
+      </ul>
+
+      </div>
+
+      <div class="tab-content p-4 bg-success-subtle" id="myTabContent">
+
+                  <div class="tab-pane fade show active" id="pane1" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  
+                  <div class="tab-pane fade" id="pane2" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div> 
+                  <div class="tab-pane fade" id="pane4" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  <div class="tab-pane fade" id="pane5" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  
+                  <div class="tab-pane fade" id="pane7" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  <div class="tab-pane fade" id="pane8" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                    <div class="tab-pane fade" id="pane9" role="tabpanel" tabindex="0">
+                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                    </div>
+                    <div class="tab-pane fade" id="pane10" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  <div class="tab-pane fade" id="pane11" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  <div class="tab-pane fade" id="pane12" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+                  <div class="tab-pane fade" id="pane13" role="tabpanel" tabindex="0">
+                      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                  </div>
+              </div>
+    </div> 
+</div>
+</section>
+
+ 
+ 
+
+
+
+  
+  <script src="{% static "app.js" %}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+
+</body>
+<footer>
+  <section id="About_Section">
+      <p>
+        <div class="container text-center py-3">
+          <p class="mb-0">© 2024 Medicine Manager. All rights reserved.</p>
+          <p class="mb-0">Developed by Abhishek V.S</p>
+        </div>
+      </p>
+  </section>
+</footer>
+</html>
