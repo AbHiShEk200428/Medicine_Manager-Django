@@ -21,6 +21,17 @@ urlpatterns = [
     path("fragments/users/", views.users_fragment),
 
     # APIs
-    path("api/medicines/", views.medicine_API, name="medicine_api"),
-    path("api/purchases/", views.purchase_API, name="purchase_api"),
+    path("api/medicines/", views.medicine_API),
+    path("api/purchases/", views.purchase_API),
+    path("api/return/",views.return_API),
+    path("api/supplier/",views.supplier_API),
+    path("api/batch/",views.batch_API),
+    path("api/issue_API/",views.issue_API),
+    path("api/transaction/",views.transaction_API),
+    path("api/dashboard/",views.dashboard_API),
+    path("api/inventory/",views.inventory_API),
+    path("api/lowstock",views.lowstock_API),
+    path("api/expiry",views.expiry_API),
+    path("api/report/",views.report_API)
+    
 ]

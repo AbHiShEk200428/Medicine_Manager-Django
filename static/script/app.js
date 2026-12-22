@@ -1,5 +1,8 @@
 
 $(document).ready(function(){
+
+  console.log("APP.JS LOADED SUCCESSFULLY");
+
   const zones = {
     daily: {
       parentButton: "#ParentTab1",
@@ -107,14 +110,6 @@ if (defaultTab) {
     console.warn('Default tab #Dashboardtab_Btn not found.');
 }
 
-// FIX: query ALL tab buttons across all three zone groups (not just #Home_tabs)
-const triggerTabList = document.querySelectorAll('button[data-bs-toggle="tab"]');
-triggerTabList.forEach(tabEl => {
-    tabEl.addEventListener('shown.bs.tab', event => {
-        loadTabContent(event.target);
-    });
-});
-
 function loadTabContent(tabButton) {
     if (!tabButton) return;
     const targetPaneSelector = tabButton.getAttribute('data-bs-target');
@@ -132,4 +127,15 @@ function loadTabContent(tabButton) {
         }
     });
 }
+
+// FIX: query ALL tab buttons across all three zone groups (not just #Home_tabs)
+const triggerTabList = document.querySelectorAll('button[data-bs-toggle="tab"]');
+triggerTabList.forEach(tabEl => {
+    tabEl.addEventListener('shown.bs.tab', event => {
+        loadTabContent(event.target);
+    });
 });
+
+
+});
+
