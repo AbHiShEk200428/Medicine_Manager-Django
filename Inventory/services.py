@@ -78,11 +78,10 @@ def record_purchase(
   batch.save()
 
   purchase_record = None
-  if supplier is not None:
-    purchase_record = Purchase.objects.create(
+  
+  purchase_record = Purchase.objects.create(
         supplier=supplier,
         medicine=medicine,
-        batch=batch,
         batch_number=batch.batch_number,
         manufacture_date=manufacture_date,
         expiry_date=expiry_date,
@@ -130,7 +129,7 @@ def record_sale(
   batch.quantity -= qty
   batch.save()
 
-  Issue.objects.create(
+  issueRecord= Issue.objects.create(
       medicine=batch.medicine,
       batch=batch,
       quantity=qty,
@@ -146,7 +145,7 @@ def record_sale(
       user=str(user) if user else None,
       remark=remark,
   )
-  return batch, txn
+  return batch, txn,issueRecord
 
 
 @transaction.atomic

@@ -16,3 +16,16 @@ class MedicineSerializer(serializers.ModelSerializer):
                 'reorder_level',
                 'description',
             ]
+class SupplierSerializer(serializers.ModelSerializer):
+      class Meta:
+            model=Supplier
+            fields = [
+                  'id',
+                  'supplier_name',
+                  'contact_person',
+                  'phone',
+                  'email',
+                  'address',
+                  'gst_number'
+            ]
+

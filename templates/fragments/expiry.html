@@ -11,8 +11,6 @@
                 <label for="inv_category" class="form-label fw-semibold">Category</label>
                 <select id="inv_category" class="form-select focus-ring">
                     <option value="all">All Categories</option>
-                    <option value="painkillers">Painkillers</option>
-                    <option value="antibiotics">Antibiotics</option>
                 </select>
             </div>
             
@@ -21,28 +19,81 @@
             <thead class="table-dark">
                 <tr>
                     <th scope="col">Medicine</th>
-                    <th scope="colc">Batch</th>
                     <th scope="col">Batch</th>
+                    <th scope="col">Quantity</th>
                     <th scope="col">Expiry Date</th>
                     <th scope="col">Remaining Days</th>
                     <th scope="col">Status</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>Paracetamol</td>
-                    <td>P001</td>
-                    <td>20-10-2026</td>
-                    <td>20 days</td>
-                    <td><span class="badge bg-success">IN STOCK</span></td>
-                </tr>
-                <tr>
-                    <td>Amoxicillin</td>
-                    <td>A001</td>
-                    <td>10-10-2023</td>
-                    <td>5 days</td>
-                    <td><span class="badge bg-danger">EXPIRING SOON</span></td>
-                </tr>
+            <tbody id="expiry_table_body">
+             
             </tbody>
         </table>
     </div>
+
+    <script>
+let allExpiryStatus = []
+
+function displayExpiry(expiry) {
+        const tablebody = document.getElementById("expiry_table_body");
+        tablebody.innerHTML = "";
+
+        expiry.forEach(function(expiry) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                expiry.medicine,
+                expiry.batch_number,
+                expiry.quantity,
+                expiry.expiry_date,
+                expiry.days_left
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+        });
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+
+        badge.classList.add("badge");
+
+        if (expiry.status === "EXPIRED") {
+            badge.classList.add("bg-danger");
+        }
+        else {
+            badge.classList.add("bg-warning");
+        }
+
+        badge.textContent = expiry.status;
+
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+
+        tablebody.appendChild(row);
+        });
+    }
+
+async function loadExpiry(){
+    try {
+        const response = await fetch('/api/expiry/');
+        const data = await response.json()
+
+        if (!response.ok){
+            console.log("Failed to load expiry Info",data);
+            return;
+        }
+        allExpiryStatus = data.expiry_data;
+        displayExpiry(allExpiryStatus)
+    }
+    catch (error){
+
+        console.log("Error loading Expiry data", error)
+    };
+};
+loadExpiry()
+    </script>

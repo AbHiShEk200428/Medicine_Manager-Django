@@ -1,49 +1,40 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <script src="https://code.jquery.com/jquery-4.0.0.js" integrity="sha256-9fsHeVnKBvqh3FB2HYu7g2xseAZ5MlN6Kz/qnkASV8U=" crossorigin="anonymous"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-<link rel="stylesheet" href="style.css">
-    <script src="Sidebar.js"></script>
-</head>
-<body>
+
     <div class="container py-3">
-        <h1 id="Menubar_Call" class="h4 mb-3 text-primary">Suppliers</h1>
+        <h1 id="Menubar_Call" class="h4 mb-3 text-primary">Add Suppliers</h1>
         <div class="card p-4 shadow-sm mb-4">
-            <form action="supplier_management.html" id="Supplier_form">
+            <form  id="supplier_form" name="supplier_form">
+                {% csrf_token %}
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="Supplier_Name" class="form-label fw-semibold">Supplier Name</label>
-                        <input type="text" class="form-control focus-ring" id="Supplier_Name">
+                        <input type="text" class="form-control focus-ring" id="Supplier_Name" name="supplier_name">
                     </div>
                     <div class="col-md-6">
                         <label for="Add_Contact" class="form-label fw-semibold">Contact Person</label>
-                        <input type="text" class="form-control focus-ring" id="Add_Contact">
+                        <input type="text" class="form-control focus-ring" id="Add_Contact" name="contact_person">
                     </div>
                     <div class="col-md-6">
                         <label for="Add_Phone" class="form-label fw-semibold">Phone</label>
-                        <input type="number" class="form-control focus-ring" id="Add_Phone">
+                        <input type="number" class="form-control focus-ring" id="Add_Phone" name="phone">
                     </div>
                     <div class="col-md-6">
                         <label for="Supplier_Email" class="form-label fw-semibold">Email</label>
-                        <input type="email" class="form-control focus-ring" id="Supplier_Email">
+                        <input type="email" class="form-control focus-ring" id="Supplier_Email" name="email">
                     </div>
                     <div class="col-md-6">
                         <label for="Add_Address" class="form-label fw-semibold">Address</label>
-                        <input type="text" class="form-control focus-ring" id="Add_Address">
+                        <input type="text" class="form-control focus-ring" id="Add_Address" name="address">
                     </div>
                     <div class="col-md-6">
                         <label for="Add_GST" class="form-label fw-semibold">GST Number</label>
-                        <input type="text" class="form-control focus-ring" id="Add_GST">
+                        <input type="text" class="form-control focus-ring" id="Add_GST" name="gst_number">
                     </div>
                 </div>
 
                 <p id="Supplier_Validity" class="text-danger small mt-2 mb-3 text-center"></p>
 
                 <div class="d-grid gap-2 col-md-6 mx-auto">
-                    <button type="button" class="btn btn-primary rounded-3 btn-lg" id="Add_SupplierBtn">Add Supplier</button>
+                    <button type="submit" class="btn btn-primary rounded-3 btn-lg" id="Add_SupplierBtn">Add Supplier</button>
                 </div>
             </form>
         </div>
@@ -66,97 +57,281 @@
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td>ABC Pharma</td>
-                        <td>Anil</td>
-                        <td>14343114</td>
-                        <td><button class="btn btn-sm btn-light border Purchase_Edit">Edit</button> / <button class="btn btn-sm btn-light border Purchase_Delete">Delete</button></td>
-                    </tr>
+                <tbody id="supplier_table_body">
+                   
                 </tbody>
             </table>
         </div>
     </div>
 
+    
+<div class="modal fade" id="updateSupplierModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Update Supplier</h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="updateSupplierForm">
+
+                    {% csrf_token %}
+
+                    <input type="text" name="update_supplier_name" id="update_supplier_name"
+                           placeholder="Supplier Name" required>
+
+                    <input type="text" name="update_contact_person" id="update_contact_person"
+                           placeholder="Contact person" required>
+
+                    <input type="number" name="update_phone" id="update_phone"
+                           placeholder="Phone">
+
+                    <input type="email" name="update_email" id="update_email"
+                           placeholder="Email"  >
+
+                    <input type="text" name="update_address" id="update_address"
+                           placeholder=" Address"  >
+
+                    <input type="text" name="update_gst" id="update_gst"
+                           placeholder="GST Number" required>
+
+                    <button type="submit" class="btn btn-primary">
+                        Update Supplier
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
 <script>
-    $(document).ready(function(){
-        let Supplier_ID=2;
-        $("#Add_SupplierBtn").click(function(event){
-            event.preventDefault();
-            let Supplier= document.getElementById("Supplier_Name").value;
-            let Contact= document.getElementById("Add_Contact").value;
-            let Phone= document.getElementById("Add_Phone").value;
-            let Email= document.getElementById("Supplier_Email").value;
-            let Address= document.getElementById("Add_Address").value;
-            let GSTNumber= document.getElementById("Add_GST").value;
-            var new_row=`
-                <tr>
-                <td>${Supplier_ID}</td>
-                <td>${Supplier}</td> 
-                <td>${Contact}</td>   
-                <td>${Phone}</td> 
-                <td><button>Edit</button>/ <button>Delete</button></td>
-                </tr>`;
 
-            let Supplier_Validity= document.getElementById("Supplier_Validity");
-            let Email_validity=Email.includes("@gmail.com");
-        if(Supplier==""||Supplier==null){
-            Supplier_Validity.textContent="Enter Supplier name";
-        }
-        else if(Contact==""||Contact==null){
-            Supplier_Validity.textContent="Enter Contact name";
-        }
-        else if(Phone==""||Phone==null){
-            Supplier_Validity.textContent="Enter Phone number";
-        }
-        else if(Email==""||Email==null){
-            Supplier_Validity.textContent="Enter a valid Email";
-        }
-        else if(!Email_validity){
-            Supplier_Validity.textContent="Enter valid Email";
-        }
-        else if(Address==""||Address==null){
-            Supplier_Validity.textContent="Enter the Address";
-        }
-        else if(GSTNumber==""||GSTNumber==null){
-            Supplier_Validity.textContent="Enter the GST Number";
-        }
-        else {
-            $("#Supplier_Table tbody").append(new_row);
-            Supplier_ID++;
+async function loadSupplier(){
+    try{
+        const response= await fetch ('/api/supplier/');
+        const data = await response.json();
 
-            document.getElementById("Supplier_Name").value="";
-            document.getElementById("Add_Contact").value="";
-            document.getElementById("Add_Phone").value="";
-            document.getElementById("Supplier_Email").value="";
-            document.getElementById("Add_Address").value="";
-            document.getElementById("Add_GST").value="";
+        if (!response.ok){
+            console.log("Failed to load suppliers",data);
+            return;
+        }
 
-        }
-        });
-        $("#supplier_search_btn").click(function(e){
-            e.preventDefault();
-        let Search_input=document.getElementById("supplier_search_input").value;
-        Search_input=Search_input.toLowerCase();
-        if(Search_input==""||Search_input==null){
-            $("#supplier_search_validity").text("Enter in search input");
-        }
-        
-            $("#Supplier_Table tbody tr").each(function(){
+        const tablebody = document.getElementById("supplier_table_body");
+
+        tablebody.innerHTML="";
+
+        data.suppliers.forEach(function(supplier){
+            const row = document.createElement("tr");
+
+            const idCell = document.createElement("td");
+            idCell.textContent = supplier.id
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = supplier.supplier_name;
+
+            const categoryCell = document.createElement("td");
+            categoryCell.textContent = supplier.contact_person;
+
+            const strengthCell = document.createElement("td");
+            strengthCell.textContent = supplier.phone;
+
+            const actionCell = document.createElement("td");
+
             
-                let row_search=$(this).text().toLowerCase();
-                
-                if(row_search.includes(Search_input)){
-                    $(this).show();
-                }
-                else{
-                    $(this).hide();
-                } 
+            const delete_button= document.createElement("button");
+            delete_button.textContent="Delete";
+            delete_button.type= "button";
+            delete_button.className= "btn btn-primary";
+
+            const edit_button = document.createElement("button");
+            edit_button.textContent = "Edit"; 
+            edit_button.type= "button";
+            edit_button.className= "btn btn-primary";
+
+            delete_button.addEventListener("click",function(){
+                deleteSupplier(supplier.id)
             });
 
+            edit_button.addEventListener("click",function(){
+                editSupplier(supplier)
+            });
+
+
+            actionCell.appendChild(delete_button);
+            actionCell.appendChild(edit_button);
+
+            row.appendChild(idCell);
+            row.appendChild(nameCell);
+            row.appendChild(categoryCell);
+            row.appendChild(strengthCell);
+            row.appendChild(actionCell);
+            
+
+            tablebody.appendChild(row);
         });
+    }
+    catch (error) {
+
+        console.log("Error loading suppliers:", error);
+
+    };
+};
+
+loadSupplier()
+
+async function deleteSupplier(id){
+    const confirmDelete=confirm("Are you sure to delete this supplier?");
+    if (!confirmDelete){
+        return;
+    };
+
+    try{
+        const csrftoken = document.querySelector("#supplier_form [name=csrfmiddlewaretoken]").value;
+        const response = await  fetch(`/api/supplier/${id}/`,{
+            method : "DELETE",
+            credentials: "same-origin",
+            headers : {
+                "X-CSRFToken":csrftoken
+            }
+        })
+        const data = await response.json()
+
+        if (!response.ok){
+            alert(data.message);
+            return;
+        }
+        loadSupplier()
+    }
+    catch (error){
+        console.log("Delete went wrong",error);
+        alert("Something went wrong")
+    };
+};
+
+const supplierForm = document.getElementById("supplier_form")
+
+supplierForm.addEventListener('submit',async function(event){
+
+    event.preventDefault();
+
+    const formdata= new FormData(supplierForm);
+
+    const csrftoken= formdata.get("csrfmiddlewaretoken");
+    try{
+            const response = await fetch('/api/supplier/',{
+                method : 'POST',
+                body: formdata,
+                credentials : "same-origin",
+                headers: {
+                    "X-CSRFToken": csrftoken
+                    }
+            });
+            const data = await response.json();
+
+            console.log(data.success);
+            console.log(data.message);
+            console.log(data.supplier_id);
+            console.log(data.supplier.supplier_name);
+
+            if (!response.ok) {
+            console.log("Validation errors:", data.errors);
+            alert("Failed to add supplier.");
+            return;
+        }
+
+        console.log("Suppler added:", data);
+        alert(data.message);
+        loadSupplier()
+        supplierForm.reset();
+
+        } 
+        
+        catch (error) {
+
+        console.error("Error:", error);
+        alert("Something went wrong.");
+    }
 });
+
+let selectedSupplierId= null;
+
+function editSupplier(supplier){
+    selectedSupplierId = supplier.id;
+
+    document.getElementById("update_supplier_name").value = supplier.supplier_name;
+    document.getElementById("update_contact_person").value = supplier.contact_person;
+    document.getElementById("update_phone").value = supplier.phone;
+    document.getElementById("update_email").value = supplier.email;
+    document.getElementById("update_address").value = supplier.address;
+    document.getElementById("update_gst").value = supplier.gst_number; 
+
+    const ModalElement = document.getElementById("updateSupplierModal")
+
+    const modal = bootstrap.Modal.getOrCreateInstance(ModalElement);
+
+    modal.show();
+
+}
+
+
+
+const updateSupplierForm = document.getElementById("updateSupplierForm");
+
+updateSupplierForm.addEventListener("submit",async function(event){
+    event.preventDefault();
+
+    const formData = new FormData(updateSupplierForm);
+    const csrftoken = formData.get("csrfmiddlewaretoken");
+
+    try {
+        const response = await fetch(`api/supplier/${selectedSupplierId}/`,{
+            method : "PATCH",
+            credentials : "same-origin",
+            body : formData,
+            headers :{
+                    "X-CSRFToken": csrftoken
+                    }
+
+        })
+
+        const data= await response.json()
+
+        if (!response.ok) {
+            console.log("Update errors:", data);
+            alert("Failed to update supplier.");
+            return;
+        }
+
+        alert(data.message);
+
+        updateSupplierForm.reset();
+ 
+        selectedSupplierId = null;
+ 
+        const modalElement = document.getElementById("updateSupplierModal");
+
+        const modal = bootstrap.Modal.getInstance(modalElement);
+    
+        modal.hide();
+
+        loadSupplier()
+    }
+    catch(error) {
+        console.error("Update error:", error);
+        alert("Something went wrong!");
+    }
+});
+
 </script>
-</body>
-</html>

@@ -2,24 +2,26 @@
     <div class="card p-4 shadow-sm mb-4">
         <h4 class="mb-3 text-primary">Medicine Issue</h4>
         <form id="issue_form">
+            {% csrf_token %}
             <div class="row g-3">
                 <div class="col-md-4">
                     <label for="Issue_Medicine" class="form-label fw-semibold">Medicine</label>
                     <select id="Issue_Medicine" class="form-select focus-ring">
-                        <option value="None">Select Medicine</option>
-                        <option value="Paracetamol">Paracetamol</option>
+                        <option value="">Select Medicine</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label for="Issue_Batch" class="form-label fw-semibold">Batch</label>
-                    <select id="Issue_Batch" class="form-select focus-ring">
-                        <option value="None">Select Batch</option>
-                        <option value="P001">P001</option>
+                    <label for="Issue_Batch" class="form-label fw-semibold">
+                        Batch
+                    </label>
+
+                    <select id="Issue_Batch" class="form-select" required>
+                        <option value="">Select Batch</option>
                     </select>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">Available Stock</label>
-                    <input type="text" id="Available_Stock_Val" class="form-control focus-ring Disabled" readonly value="100">
+                    <input type="text" id="Available_Stock_Val" class="form-control focus-ring Disabled" readonly value="">
                 </div>
                 <div class="col-md-4">
                     <label for="Issue_Quantity" class="form-label fw-semibold">Issue Quantity</label>
@@ -29,10 +31,7 @@
                     <label for="Issue_Customer" class="form-label fw-semibold">Customer</label>
                     <input type="text" id="Issue_Customer" class="form-control focus-ring" placeholder="Customer name">
                 </div>
-                <div class="col-md-4">
-                    <label for="Issue_Date" class="form-label fw-semibold">Issue Date</label>
-                    <input type="date" id="Issue_Date" class="form-control focus-ring">
-                </div>
+                
                 <div class="col-12">
                     <label for="Issue_Remarks" class="form-label fw-semibold">Remarks</label>
                     <input type="text" id="Issue_Remarks" class="form-control focus-ring" placeholder="Optional notes">
@@ -42,7 +41,7 @@
             <p id="Issue_validity" class="text-danger small mt-2 mb-3 text-center"></p>
 
             <div class="d-grid gap-2 col-md-6 mx-auto">
-                <button type="button" class="btn btn-primary rounded-pill" id="Issue_Btn">Issue Medicine</button>
+                <button type="submit" class="btn btn-primary rounded-pill" id="Issue_Btn">Issue Medicine</button>
             </div>
         </form>
     </div>
@@ -54,69 +53,255 @@
                 <tr>
                     <th scope="col">ID</th>
                     <th scope="col">Medicine</th>
+                    <th scope="col">Customer</th>
                     <th scope="col">Batch</th>
                     <th scope="col">Quantity</th>
-                    <th scope="col">Customer</th>
-                    <th scope="col">Date</th>
+                    <th scope="col">Issue Date</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>Paracetamol</td>
-                    <td>P001</td>
-                    <td>10</td>
-                    <td>Jane Doe</td>
-                    <td>09-09-2026</td>
-                </tr>
+            <tbody id="issue_table_body">
+               
             </tbody>
         </table>
     </div>
 </div>
 <script>
-        $(document).ready(function(){
-        Issue_ID= 2;
-        $("#Issue_Btn").click(function(e){
-        e.preventDefault();
-    let Issue_Medicine=document.getElementById("Issue_Medicine").value;
-    let Batch_Input= document.getElementById("Issue_Batch").value;
-    let Available_Stock= document.getElementById("Available_Stock_Val").value;
-    let Issue_Quantity= document.getElementById("Issue_Quantity").value;
-    let Customer= document.getElementById("Issue_Customer").value;
-    let Issue_Date= document.getElementById("Issue_Date").value;
-    let Remarks= document.getElementById("Issue_Remarks").value;
-    var new_row=`
-        <tr>
-        <td>${Issue_ID}</td>
-        <td>${Issue_Medicine}</td> 
-        <td>${Batch_Input}</td>
-        <td>${Issue_Quantity}</td>
-        <td>${Issue_Date}</td>
-        </tr>`;
-    let Issue_Validity=document.getElementById("Issue_validity");
+    let allSales=[]
 
-            if(Issue_Medicine=="None"){
-                Issue_Validity.textContent="Select a medicine";
-            }
-            else if(Batch_Input=="None"){
-                Issue_Validity.textContent="Select a batch";
-            }
-            else if(Issue_Quantity==""||Issue_Quantity==null){
-                Issue_Validity.textContent="Enter quantity";
-            }
-            else if(Issue_Date==""||Issue_Date==null){
-                Issue_Validity.textContent="Select date";
-            }
-            else{
-                $("#MedIssue_Table tbody").append(new_row);
+    function displayIssues(sales) {
+        const tablebody = document.getElementById("issue_table_body");
+        tablebody.innerHTML = "";
 
-                document.getElementById("Issue_Medicine").value="None";
-                document.getElementById("Issue_Batch").value="None"; 
-                document.getElementById("Issue_Quantity").value="";
-                document.getElementById("Issue_Customer").value="";
-                document.getElementById("Issue_Date").value="";
-                document.getElementById("Issue_Remarks").value="";
+        sales.forEach(function(sale) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                sale.issue_id,
+                sale.medicine,
+                sale.customer_name,
+                sale.batch,
+                sale.sale_quantity,
+                sale.issue_date
+                
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            tablebody.appendChild(row);
+        });
+    }
+
+    async function loadIssues(){
+        try{
+            const response = await fetch ('/api/issues/');
+            const data= await response.json();
+
+
+
+            if (!response.ok){
+            console.log("Failed to load purchases",data);
+            return;
+        }
+        allSales = data.sales;
+        displayIssues(allSales);
+        
+        } catch (error) {
+
+        console.log("Error loading suppliers:", error);
+
+    }
+    }
+
+
+const issueForm = document.getElementById("issue_form");
+
+issueForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const csrfToken = document.querySelector(
+        '#issue_form [name=csrfmiddlewaretoken]'
+    ).value;
+
+    const issueData = {
+        batch_id: document.querySelector("#Issue_Batch").value,
+        quantity: document.querySelector("#Issue_Quantity").value,
+        customer_name: document.querySelector("#Issue_Customer").value,
+        remarks: document.querySelector("#Issue_Remarks").value
+    };
+
+    try {
+
+        const response = await fetch('/api/issues/', {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken
+            },
+            body: JSON.stringify(issueData)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            document.querySelector("#Issue_validity").textContent =
+                data.message || "Unable to issue medicine";
+            return;
+        }
+
+        alert(data.message);
+
+        issueForm.reset();
+
+        document.querySelector("#Available_Stock_Val").value = "";
+
+        document.querySelector("#Issue_validity").textContent = "";
+
+        loadIssues();
+
+    } catch (error) {
+        console.error("Issue error:", error);
+    }
+});
+
+loadIssues();
+
+loadMedicinesDropdown();
+
+loadBatchesDropdown();
+
+//Medicine dropdown
+    function loadMedicinesDropdown() {
+
+        const medicineSelect = document.querySelector("#Issue_Medicine");
+
+        if (!medicineSelect) {
+            console.error("Medicine dropdown not found");
+            return;
+        }
+
+        $.ajax({
+            url: "/api/medicines/",
+            type: "GET",
+
+            success: function (response) {
+
+                console.log("Medicines loaded:", response);
+
+               
+                response.medicines.forEach(function (medicine) {
+
+                    const option = document.createElement("option");
+
+                    option.value = medicine.id;
+                    option.textContent = medicine.name;
+
+                    medicineSelect.appendChild(option);
+
+                });
+            },
+
+            error: function (xhr) {
+                console.error("Error loading medicines:", xhr.responseText);
             }
-    });  
+        });
+    }
+
+// Store all batches retrieved from the API
+let allBatchDrops = [];
+
+// Load batches from Django API
+async function loadBatchesDropdown() {
+
+    try {
+
+        const response = await fetch("/api/batch/");
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.error("Failed to load batches:", data);
+            return;
+        }
+
+        allBatchDrops = data.batches;
+
+        console.log("Batches loaded:", allBatchDrops);
+
+    } catch (error) {
+
+        console.error("Error loading batches:", error);
+
+    }
+}
+
+function filterBatches() {
+
+    const medicineSelect = document.querySelector("#Issue_Medicine");
+    const batchSelect = document.querySelector("#Issue_Batch");
+    const stockInput = document.querySelector("#Available_Stock_Val");
+
+    const selectedMedicineId = Number(medicineSelect.value);
+
+    // Reset batch dropdown and available stock
+    batchSelect.innerHTML = '<option value="">Select Batch</option>';
+    stockInput.value = "";
+
+    // Disable batch dropdown if no medicine is selected
+    if (!selectedMedicineId) {
+        batchSelect.disabled = true;
+        return;
+    }
+
+    // Find batches belonging to the selected medicine
+    const filteredBatches = allBatches.filter(function(batch) {
+        return batch.medicine_id === selectedMedicineId;
     });
+
+    // Add matching batches to dropdown
+    filteredBatches.forEach(function(batch) {
+
+        const option = document.createElement("option");
+
+        option.value = batch.batch_id;
+        option.textContent = batch.batch_number;
+
+        batchSelect.appendChild(option);
+
+    });
+
+    batchSelect.disabled = filteredBatches.length === 0;
+
+    if (filteredBatches.length === 0) {
+        batchSelect.innerHTML = '<option value="">No batches available</option>';
+    }
+}
+
+document.querySelector("#Issue_Medicine")
+    .addEventListener("change", filterBatches);
+
+document.querySelector("#Issue_Batch")
+    .addEventListener("change", function() {
+
+        const selectedBatchId = Number(this.value);
+
+        const stockInput = document.querySelector("#Available_Stock_Val");
+
+        const selectedBatch = allBatches.find(function(batch) {
+            return batch.batch_id === selectedBatchId;
+        });
+
+        if (selectedBatch) {
+            stockInput.value = selectedBatch.quantity;
+        } else {
+            stockInput.value = "";
+        }
+
+    });
+    
 </script>

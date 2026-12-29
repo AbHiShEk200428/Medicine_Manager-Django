@@ -39,7 +39,7 @@
                 </div>
             </div>
 
-            <p id="Medicine_validity" class="text-danger small mt-2 mb-3 text-center"></p>
+     <p id="Medicine_validity" class="text-danger small mt-2 mb-3 text-center"></p>
 
             <div class="d-grid gap-2 col-md-6 mx-auto">
                 <button type="submit" class="btn btn-primary rounded-3 gap-4 btn-lg" id="AddMed_Btn">Add Medicine</button>
@@ -66,22 +66,307 @@
                 </tr>
             </thead>
             <tbody id="medicine_table_body">
-                .....
+    
             </tbody>
         </table>
     </div>
 </div>
 
+
+<!-- Update Medicine Button will open this modal -->
+
+<div class="modal fade" id="updateMedicineModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Update Medicine</h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="updateMedicineForm">
+
+                    {% csrf_token %}
+
+                    <input type="text" name="name" id="update_name"
+                           placeholder="Medicine Name" required>
+
+                    <input type="text" name="generic_name" id="update_generic_name"
+                           placeholder="Generic Name"  >
+
+                    <input type="text" name="category" id="update_category"
+                           placeholder="Category">
+
+                    <input type="text" name="manufacturer" id="update_manufacturer"
+                           placeholder="Manufacturer"  >
+
+                    <input type="text" name="dosage_form" id="update_dosage_form"
+                           placeholder="Dosage Form" required>
+
+                    <input type="text" name="strength" id="update_strength"
+                           placeholder="Strength" required>
+
+                    <input type="number" name="reorder_level" id="update_reorder_level"
+                           placeholder="Reorder Level" required>
+
+                    <textarea name="description" id="update_description"
+                            placeholder="Description"></textarea>
+
+                    <button type="submit" class="btn btn-primary">
+                        Update Medicine
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-$(document)
-    .off("submit", "#medicine_form")
-    .on("submit", "#medicine_form", function(e) {
 
-        e.preventDefault();
+async function loadMedicines() {
 
-        const formData = $(this).serialize();
+    try {
 
-        console.log(formData);
+        const response = await fetch('/api/medicines/');
 
-    });
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.log("Failed to load medicines:", data);
+            return;
+        }
+
+        const tableBody = document.getElementById("medicine_table_body");
+
+        // Clear existing table rows
+        tableBody.innerHTML = "";
+
+        // Loop through every medicine
+        data.medicines.forEach(function(medicine) {
+
+            const row = document.createElement("tr");
+
+            const idCell = document.createElement("td");
+            idCell.textContent = medicine.id;
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = medicine.name;
+
+            const categoryCell = document.createElement("td");
+            categoryCell.textContent = medicine.category;
+
+            const strengthCell = document.createElement("td");
+            strengthCell.textContent = medicine.strength;
+
+            const actionCell = document.createElement("td");
+
+            const delete_button= document.createElement("button");
+            delete_button.textContent="Delete";
+            delete_button.type= "button";
+            delete_button.className= "btn btn-primary";
+
+            const edit_button = document.createElement("button");
+            edit_button.textContent = "Edit"; 
+            edit_button.type= "button";
+            edit_button.className= "btn btn-primary";
+
+            delete_button.addEventListener("click",function(){
+                deleteMedicine(medicine.id)
+            });
+
+            edit_button.addEventListener("click",function(){
+                editMedicine(medicine)
+            });
+
+
+            actionCell.appendChild(delete_button);
+            actionCell.appendChild(edit_button);
+
+            row.appendChild(idCell);
+            row.appendChild(nameCell);
+            row.appendChild(categoryCell);
+            row.appendChild(strengthCell);
+            row.appendChild(actionCell);
+            
+
+            tableBody.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        console.error("Error loading medicines:", error);
+
+    }
+
+};
+loadMedicines()
+
+
+async function deleteMedicine(id){
+    const confirmDelete=confirm("Are you sure to delete this medicine?");
+
+    if (!confirmDelete){
+        return;
+    };
+
+    try{
+        const csrftoken= document.querySelector("#medicine_form [name=csrfmiddlewaretoken]").value;
+
+        const response = await fetch(`/api/medicines/${id}/`,{
+            method : "DELETE",
+            credentials :   "same-origin",
+            headers : {
+                'X-CSRFToken':csrftoken
+            }
+        })
+
+        const data = await response.json()
+
+        if (!response.ok){
+            alert(data.message);
+            return;
+        }
+        loadMedicines()
+
+         
+    }
+    catch (error){
+        console.log("Delete went wrong",error);
+        alert("Something went wrong")
+    }
+
+
+}
+
+
+
+const medicineForm = document.getElementById("medicine_form");
+
+medicineForm.addEventListener('submit',async function(event){
+
+    event.preventDefault();
+
+    const formdata= new FormData(medicineForm);
+
+    const csrftoken= formdata.get("csrfmiddlewaretoken");
+    try{
+            const response = await fetch('/api/medicines/',{
+                method : 'POST',
+                body: formdata,
+                credentials : "same-origin",
+                headers: {
+                    "X-CSRFToken": csrftoken
+                    }
+            });
+            const data = await response.json();
+
+            console.log(data.success);
+            console.log(data.message);
+            console.log(data.medicine_id);
+            console.log(data.medicine.name);
+
+            if (!response.ok) {
+            console.log("Validation errors:", data.errors);
+            alert("Failed to add medicine.");
+            return;
+        }
+
+        console.log("Medicine added:", data);
+        alert(data.message);
+
+        medicineForm.reset();
+
+        } 
+        
+        catch (error) {
+
+        console.error("Error:", error);
+        alert("Something went wrong.");
+
+    }
+
+});
+
+let selectedMedicine = null;
+
+function editMedicine(medicine){
+    selectedMedicine = medicine.id;
+
+    document.getElementById("update_name").value = medicine.name;
+    document.getElementById("update_generic_name").value = medicine.generic_name;
+    document.getElementById("update_category").value = medicine.category;
+    document.getElementById("update_manufacturer").value = medicine.manufacturer;
+    document.getElementById("update_dosage_form").value = medicine.dosage_form;
+    document.getElementById("update_strength").value = medicine.strength;
+    document.getElementById("update_reorder_level").value = medicine.reorder_level;
+    document.getElementById("update_description").value = medicine.description;
+
+    const ModalElement = document.getElementById("updateMedicineModal")
+
+    const modal = bootstrap.Modal.getOrCreateInstance(ModalElement);
+
+    modal.show();
+
+};  
+
+const updateMedicineForm = document.getElementById("updateMedicineForm");
+
+updateMedicineForm.addEventListener("submit",async function(event){
+    event.preventDefault();
+
+    const formData = new FormData(updateMedicineForm);
+    const csrftoken = formData.get("csrfmiddlewaretoken");
+
+    try {
+        const response = await fetch(`api/medicines/${selectedMedicine}/`,{
+            method : "PATCH",
+            credentials : "same-origin",
+            body : formData,
+            headers :{
+                    "X-CSRFToken": csrftoken
+                    }
+
+        })
+
+        const data= await response.json()
+
+        if (!response.ok) {
+            console.log("Update errors:", data);
+            alert("Failed to update medicine.");
+            return;
+        }
+
+        alert(data.message);
+
+        updateMedicineForm.reset();
+ 
+        selectedMedicineId = null;
+ 
+        const modalElement = document.getElementById("updateMedicineModal");
+
+        const modal = bootstrap.Modal.getInstance(modalElement);
+    
+        modal.hide();
+
+        loadMedicines()
+    }
+    catch(error) {
+        console.error("Update error:", error);
+        alert("Something went wrong!");
+    }
+});
+
+
+
 </script>

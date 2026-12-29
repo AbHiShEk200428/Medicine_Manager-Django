@@ -119,6 +119,7 @@ function loadTabContent(tabButton) {
     if (!targetPane || !filePath) return;
     if (targetPane.dataset.loaded === 'true') return;
 
+
     $(targetPane).load(filePath, function(response, status, xhr) {
         if (status === "error") {
             targetPane.innerHTML = `<div class="alert alert-danger m-3">Error loading content: ${xhr.status} ${xhr.statusText}</div>`;
@@ -127,6 +128,11 @@ function loadTabContent(tabButton) {
         }
     });
 }
+
+
+
+
+
 
 // FIX: query ALL tab buttons across all three zone groups (not just #Home_tabs)
 const triggerTabList = document.querySelectorAll('button[data-bs-toggle="tab"]');

@@ -1,45 +1,50 @@
+
+
 <div class="container py-3">
     <div class="card p-4 shadow-sm mb-4">
-        
         <h4 class="mb-3 text-primary">Add Purchase</h4>
         <form id="purchase_form">
+            {% csrf_token %}
           <div class="row g-3"  >
-                <div class="col-md-6">
-                    <label for="Purchase_Supplier" class="col-sm-2 col-form-label">Role</label>
-                              <select class="form-select form-control focus-ring form-control focus-ring" id="Purchase_Supplier">
-                                  <option value="None">==Select Supplier==</option>
-                                  <option value="ABC Pharma">ABC Pharma</option>
-                                  <option value="XYZ Pharmaceuticals">XYZ Pharmaceuticals</option>
-                                  <option value="123 Meds">123 Meds</option>
-                              </select>
-                </div>
-                <div class="col-md-6">
-                          <label for="Add_PurchaseDate" class="form-label fw-semibold">PurchaseDate</label>
-                          <input type="date" class="form-control form-control focus-ring" id="Add_PurchaseDate" placeholder="Enter purchase date">
-                      </div>
 
-                      
-              <div class="col-md-6">
-                  <label for="Add_Medicine" class="form-label fw-semibold">Medicine</label>
-                  <input type="text" class="form-control form-control focus-ring" id="Add_Medicine" placeholder="Enter medicine name">
-              </div>
-              <div class="col-md-6">
+            <div class="col-md-6">
+                <label for="purchase_supplier" class="form-label fw-semibold">Supplier</label>
+                <select class="form-select" id="purchase_supplier"> 
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label for="Add_PurchaseDate" class="form-label fw-semibold">PurchaseDate</label>
+                <input type="date" class="form-control form-control focus-ring" id="Add_PurchaseDate" placeholder="Enter purchase date">
+            </div>
+         
+            <div class="col-md-6">
+                <label for="purchase_medicine" class="form-label fw-semibold">Medicine</label>
+                <select class="form-select" id="purchase_medicine">
+                 </select>
+            </div>
+              
+            <div class="col-md-6">
                   <label for="Add_BatchNum" class="form-label fw-semibold">Batch Number</label>
                   <input type="text" class="form-control form-control focus-ring" id="Add_BatchNum" placeholder="Enter Batch number">
               </div>
          
-              <div class="col-md-6">
-                  <label for="Add_Manufacture" class="form-label fw-semibold">Manufacturer</label>
-                  <input type="text" class="form-control form-control focus-ring" id="Add_Manufacture" placeholder="Enter manufacturer name">
-              </div>
-              <div class="col-md-6">
-                  <label for="Add_ExpiryDate" class="form-label fw-semibold">Expiry Date</label>
-                  <input type="date" class="form-control form-control focus-ring" id="Add_ExpiryDate" placeholder="Enter expiry date">
+              
+            <div class="col-md-6">
+                <label for="Add_Manufacture" class="form-label fw-semibold">
+                    Manufacture Date
+                </label>
+                <input type="date" class="form-control" id="Add_Manufacture">
+                </div>
+                
+            <div class="col-md-6">
+                <label for="Add_ExpiryDate" class="form-label fw-semibold">Expiry Date</label>
+                <input type="date" class="form-control form-control focus-ring" id="Add_ExpiryDate" placeholder="Enter expiry date">
               </div>
          
               <div class="col-md-6">
                   <label for="Add_Quantity" class="form-label fw-semibold">Quantity</label>
-                  <input type="text" class="form-control form-control focus-ring" id="Add_Quantity" placeholder="Enter quantity">
+                  <input type="number" class="form-control form-control focus-ring" id="Add_Quantity" placeholder="Enter quantity">
               </div>
               <div class="col-md-6">
                   <label for="Add_PurchasePrice" class="form-label fw-semibold">Purchase Price</label>
@@ -57,22 +62,18 @@
               
           </div>
 
-         
-       
-
-            
               <p id="Purchase_Validity" class="text-danger small mt-2 mb-3 text-center"></p>
 
               <div class="d-grid gap-2 col-md-6 mx-auto">
-                  <button type="button" class="btn btn-primary rounded-3 gap-4 btn-lg" id="Add_PurchaseBtn">Add Purchase</button>
+                  <button type="submit" class="btn btn-primary rounded-3 gap-4 btn-lg" id="Add_PurchaseBtn">Add Purchase</button>
               </div>
           </form>
 
     </div>
 
-       <div class="input-group mb-4 col-md-6 gap-2">
+    <div class="input-group mb-4 col-md-6 gap-2">
         <input type="search" id="purchase_search_input" class="form-control form-control-lg focus-ring col-md-6" placeholder="Search purchases...">
-        <button id="purchase_search_btn" class="btn btn-info col-md-4 gap-3">Search</button>
+        <button type="button" id="purchase_search_btn" class="btn btn-info col-md-4 gap-3">Search</button>
     </div>
 
         <div class="table-responsive">
@@ -84,126 +85,243 @@
                     <th scope="col">Medicine</th>
                     <th scope="col">Batch</th>
                     <th scope="col">Quantity</th>
-                    <th scope="col">Expiry Date</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">Purchase Price</th>
+                    <th scope="col">Purchase date</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>ABC</td>
-                    <td>Paracetamol</td>
-                    <td>P001</td>
-                    <td>100</td>
-                    <td>09-09-26</td>
-                    <td>
-                        <button class="btn btn-sm btn-light border"><img src="images/edit.png" width="16" /></button>
-                        <button class="btn btn-sm btn-light border"><img src="images/trash.png" width="16" /></button>
-                    </td>
-                </tr>
+            <tbody id='purchase_table_body'>
+               
             </tbody>
         </table>
     </div>
 </div>
 
 <script>
-    $(document).ready(function(){
-     let Purchase_ID=2;
-     $("#Add_PurchaseBtn").click(function(event){
-        event.preventDefault();
+    console.log("Purchase Management loaded");
+    //All purchase variable
+    let allPurchases=[];
 
-        let Supplier= document.getElementById("Purchase_Supplier").value; 
-        let PurchaseDate= document.getElementById("Add_PurchaseDate").value;
-        let Medicine= document.getElementById("Add_Medicine").value;
-        let Batch= document.getElementById("Add_BatchNum").value;
-        let Manufacture= document.getElementById("Add_Manufacture").value;
-        let Expiry= document.getElementById("Add_ExpiryDate").value;
-        let Quantity= document.getElementById("Add_Quantity").value;
-        let PurchasePrice= document.getElementById("Add_PurchasePrice").value;
-        let SellingPrice= document.getElementById("Add_SellingPrice").value;
-        let Remarks= document.getElementById("Add_Remarks").value;
-        var new_row=`
-        <tr>
-        <td>${Purchase_ID}</td>
-        <td>${Supplier}</td>
-        <td>${Medicine}</td> 
-        <td>${Batch}</td>
-        <td>${Quantity}</td>
-        <td>${Expiry}</td>
-        <td><button class="Purchase_Edit">Edit</button>/ <button class="Purchase_Delete">Delete</button></td>
-        </tr>`;
-        let Purchase_Validity= document.getElementById("Purchase_Validity");
+    //display purchase function
+    function displayPurchases(purchases) {
+        const tablebody = document.getElementById("purchase_table_body");
+        tablebody.innerHTML = "";
 
+        purchases.forEach(function(purchase) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                purchase.purchase_id,
+                purchase.supplier,
+                purchase.medicine,
+                purchase.batch_number,
+                purchase.quantity,
+                purchase.purchase_price,
+                purchase.purchase_date
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            tablebody.appendChild(row);
+        });
+    }
+
+
+
+//load purchase data through GET API
+    async function loadPurchase(){
+        try{
+            const response = await fetch ('/api/purchases/');
+            const data= await response.json();
+
+
+
+            if (!response.ok){
+            console.log("Failed to load purchases",data);
+            return;
+        }
+        allPurchases = data.purchases;
+        displayPurchases(allPurchases);
         
-        if(Supplier==""||Supplier==null){
-              Purchase_Validity.textContent="Supplier name is Empty";
-        }
-        else if(PurchaseDate==""||PurchaseDate==null){
-            Purchase_Validity.textContent="Purchase date is Empty";
-        }
-        else if(Medicine==""||Medicine==null){
-            Purchase_Validity.textContent="Medicine name is Empty";
-        }
-        else if(Batch==""||Batch==null){
-            Purchase_Validity.textContent="Batch number is Empty";
-        }
-        else if(Manufacture==""||Manufacture==null){
-            Purchase_Validity.textContent="Manufacture name is Empty";
-        }
-        else if(Expiry==""||Expiry==null){
-            Purchase_Validity.textContent="Expiry date is Empty";
-        }
-        else if(Quantity==""||Quantity==null){
-            Purchase_Validity.textContent="Quantity is Empty";
-        }
-        else if(PurchasePrice==""||PurchasePrice==null){
-            Purchase_Validity.textContent="Purchase price is Empty";
-        }
-        else if(SellingPrice==""||SellingPrice==null){
-            Purchase_Validity.textContent="Selling price is Empty";
-        }
-        else{
-            $("#Purchase_Table tbody").append(new_row);
-            Purchase_ID++;
+        } catch (error) {
 
-            document.getElementById("Purchase_Supplier").value="";
-            document.getElementById("Add_PurchaseDate").value="";
-            document.getElementById("Add_Medicine").value="";
-            document.getElementById("Add_BatchNum").value="";
-            document.getElementById("Add_Manufacture").value="";
-            document.getElementById("Add_ExpiryDate").value="";
-            document.getElementById("Add_Quantity").value="";
-            document.getElementById("Add_PurchasePrice").value="";
-            document.getElementById("Add_SellingPrice").value="";
-            document.getElementById("Add_Remarks").value="";
-            document.getElementById("Purchase_Validity").textContent="";
+        console.log("Error loading suppliers:", error);
+
+    };
+    }
+//Search filter function
+    function SearchValues(){
+            const searchValue = document.getElementById("purchase_search_input").value.toLowerCase().trim();
+
+            const filteredPurchases = allPurchases.filter(function(purchase) {
+            return (
+                String(purchase.purchase_id ?? "").toLowerCase().includes(searchValue) ||
+                String(purchase.supplier ?? "").toLowerCase().includes(searchValue) ||
+                String(purchase.medicine ?? "").toLowerCase().includes(searchValue) ||
+                String(purchase.batch_number ?? "").toLowerCase().includes(searchValue)
+            );  
+        })
+        displayPurchases(filteredPurchases)
+        console.log("the search click works")
+        console.log(filteredPurchases)
+};
+//Search button eventlistener
+document.getElementById("purchase_search_btn").addEventListener("click",SearchValues);
+
+//LOAD TABLE
+    loadPurchase()
+
+//LOAD MEDICINE AND SUPPLIER FROM GET API FOR FORM DROPDOWNS
+    loadPurchaseMedicines();
+    loadPurchaseSuppliers();
+
+//Medicine dropdown
+    function loadPurchaseMedicines() {
+
+        const medicineSelect = document.querySelector("#purchase_medicine");
+
+        if (!medicineSelect) {
+            console.error("Medicine dropdown not found");
+            return;
         }
 
-     });
+        $.ajax({
+            url: "/api/medicines/",
+            type: "GET",
 
-    $("#purchase_search_btn").click(function(e){
-        e.preventDefault();
-    let Search_input=document.getElementById("purchase_search_input").value;
-    Search_input=Search_input.toLowerCase().trim();
-    if(Search_input==""||Search_input==null){
-        $("#purchase_search_validity").text("Enter in search input");
-        }
-       
-        $("#Purchase_Table tbody tr").each(function(){
-        
-            let row_search=$(this).text().toLowerCase();
-            
-            if(row_search.includes(Search_input)){
-                $(this).show();
+            success: function (response) {
+
+                console.log("Medicines loaded:", response);
+
+                medicineSelect.innerHTML =
+                    '<option value="">==Select Medicine==</option>';
+
+                response.medicines.forEach(function (medicine) {
+
+                    const option = document.createElement("option");
+
+                    option.value = medicine.id;
+                    option.textContent = medicine.name;
+
+                    medicineSelect.appendChild(option);
+
+                });
+            },
+
+            error: function (xhr) {
+                console.error("Error loading medicines:", xhr.responseText);
             }
-            else{
-                $(this).hide();
-            } 
+        });
+    }
+
+//Supplier dropdown
+    function loadPurchaseSuppliers() {
+
+        const supplierSelect = document.querySelector("#purchase_supplier");
+
+        if (!supplierSelect) {
+            console.error("Supplier dropdown not found");
+            return;
+        }
+
+        $.ajax({
+            url: "/api/supplier/",
+            type: "GET",
+
+            success: function (response) {
+
+                console.log("Suppliers loaded:", response);
+
+                supplierSelect.innerHTML =
+                    '<option value="">==Select Supplier==</option>';
+
+                response.suppliers.forEach(function (supplier) {
+
+                    const option = document.createElement("option");
+
+                    option.value = supplier.id;
+                    option.textContent = supplier.supplier_name;
+
+                    supplierSelect.appendChild(option);
+
+                });
+            },
+
+            error: function (xhr) {
+                console.error("Error loading suppliers:", xhr.responseText);
+            }
+        });
+    }
+
+//PURCHASE FORM POST API
+const purchaseForm = document.querySelector("#purchase_form");
+
+purchaseForm.addEventListener('submit', async function(event) {
+    event.preventDefault()
+
+    const csrfToken = document.querySelector('#purchase_form [name=csrfmiddlewaretoken]').value;
+
+    const purchaseData = {
+
+        medicine_id: document.querySelector("#purchase_medicine").value,
+        supplier_id: document.querySelector("#purchase_supplier").value,
+        batch_number: document.querySelector("#Add_BatchNum").value,
+        manufacture_date: document.querySelector("#Add_Manufacture").value,
+        expiry_date: document.querySelector("#Add_ExpiryDate").value,
+        purchase_date: document.querySelector("#Add_PurchaseDate").value,
+        quantity: document.querySelector("#Add_Quantity").value,
+        purchase_price: document.querySelector("#Add_PurchasePrice").value,
+        selling_price: document.querySelector("#Add_SellingPrice").value,
+        remark: document.querySelector("#Add_Remarks").value
+
+    };
+ 
+
+    try{
+    console.log("Purchase Data:", purchaseData);
+    console.log("Manufacture Date:", purchaseData.manufacture_date);
+    console.log("Expiry Date:", purchaseData.expiry_date);
+    console.log("Purchase Date:", purchaseData.purchase_date);
+    
+    const response = await fetch('/api/purchases/', {
+
+            method: 'POST',
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken 
+            },
+            body: JSON.stringify(purchaseData)
         });
 
-    });  
- 
-    });
+        const data = await response.json();
+
+        console.log("API Response:", data);
+
+        if (!response.ok) {
+
+            console.log("Validation errors:", data.message || data);
+
+            document.querySelector("#Purchase_Validity").textContent =
+                JSON.stringify(data.message || data);
+
+            return;
+        }
+
+        console.log("Purchase added:", data);
+
+        alert(data.message);
+
+        loadPurchase();
+
+    }catch(error){
+        console.error("Error:",error);
+        alert("Somethingwent wrong")
+    }
+});
+
 </script>
-</body>
-</html>

@@ -16,9 +16,9 @@ class Supplier(models.Model):
   supplier_name = models.CharField(max_length=100)
   contact_person = models.CharField(max_length=100)
   phone = models.CharField(max_length=20)
-  email = models.EmailField()
-  address = models.TextField()
-  gst_number = models.CharField(max_length=100)
+  email = models.EmailField(blank=True)
+  address = models.TextField(blank=True)
+  gst_number = models.CharField(max_length=100,blank=True)
 
 
 class Batch(models.Model):
@@ -41,9 +41,7 @@ class Batch(models.Model):
 class Purchase(models.Model):
   supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE)
   medicine = models.ForeignKey(Medicine, on_delete=models.CASCADE)
-  batch = models.ForeignKey(
-      Batch, on_delete=models.SET_NULL, null=True, blank=True
-  )
+
   batch_number = models.CharField(max_length=50)
   manufacture_date = models.DateField()
   expiry_date = models.DateField()
@@ -55,7 +53,7 @@ class Purchase(models.Model):
       max_digits=10, decimal_places=2, blank=True, null=True
   )
   purchase_date = models.DateField()
-  remarks = models.TextField(blank=True)
+  remarks = models.TextField()
 
 
 class Issue(models.Model):
@@ -81,6 +79,6 @@ class Transaction(models.Model):
   transaction_type = models.CharField(max_length=20, choices=TRANSACTION_CHOICES)
   quantity = models.IntegerField()
   user = models.CharField(max_length=100, blank=True, null=True)
-  transaction_date = models.DateTimeField(auto_now_add=True)
+  transaction_date = models.DateField(auto_now_add=True)
   remark = models.TextField(blank=True, null=True)
 

@@ -26,12 +26,16 @@ urlpatterns = [
     path("api/return/",views.return_API),
     path("api/supplier/",views.supplier_API),
     path("api/batch/",views.batch_API),
-    path("api/issue_API/",views.issue_API),
+    path("api/issues/",views.issue_API),
     path("api/transaction/",views.transaction_API),
     path("api/dashboard/",views.dashboard_API),
     path("api/inventory/",views.inventory_API),
-    path("api/lowstock",views.lowstock_API),
-    path("api/expiry",views.expiry_API),
-    path("api/report/",views.report_API)
-    
+    path("api/lowstock/",views.lowstock_API),
+    path("api/expiry/",views.expiry_API),
+    path("api/report/",views.report_API),
+
+    #Delete and Update API
+
+    path("api/medicines/<int:id>/",views.medicine_detail_API),
+    path("api/supplier/<int:id>/",views.supplier_detail_API),
 ]

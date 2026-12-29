@@ -6,15 +6,19 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 
-from .serializers import MedicineSerializer
+from .serializers import MedicineSerializer,SupplierSerializer
 
 from django.conf.locale import te
 from django.http import HttpResponse,HttpResponseRedirect,JsonResponse
 from django.urls import reverse
 from django.shortcuts import render
 from django.template import loader
-from django.db.models import Sum,F
+from django.db.models import Sum,F, Value
 from django.utils.dateparse import parse_date
+from django.utils import timezone
+
+from datetime import timedelta
+from django.db.models.functions import Coalesce
 
 #Django Built-In decorators
 from django.views.decorators.http import require_http_methods,require_GET,require_POST
@@ -100,267 +104,440 @@ def users_fragment(request):
     return render(request, "fragments/users.html")
 
 
-@require_http_methods(["GET","POST"])
+@api_view(["GET","POST"])
 def medicine_API(request):
 
     if request.method == "GET":
-        medicine= Medicine.objects.all().values()
+        medicines = Medicine.objects.all()
 
-        return JsonResponse({
-            'success': True,
-            'medicines': list(medicine)
-        })
+        serializer=MedicineSerializer(medicines,many=True)
+
+        return Response({
+            "success": True,
+            "medicines": serializer.data
+        },status=status.HTTP_200_OK)
+    
     elif request.method == 'POST':
+        serializer=MedicineSerializer(data=request.data)
 
-        name = request.POST.get("name")
-        category = request.POST.get("category")
-        generic_name=request.POST.get("generic_name")
-        manufacturer=request.POST.get('manufacturer')
-        dosage_form=request.POST.get("dosage_form")
-        strength=request.POST.get("strength")
-        reorder_level=request.POST.get("reorder_level")
-        description=request.POST.get("description")
+        if serializer.is_valid():
+            medicine= serializer.save()
 
-        if not name or not category:
-            return JsonResponse({
-                'success': False,
-                'message':'Medicine name or cateory cannot be empty'
-            })
-        try:
-            reorder_level = int(request.POST.get("reorder_level", ""))
+            return Response({
+                "success": True,
+                "message": "Medicine created",
+                "medicine_id": medicine.id,
+                "medicine": serializer.data
+            },status=status.HTTP_201_CREATED)
 
-            if not name or not manufacturer or not dosage_form or not strength:
-                return JsonResponse({
-                    "success": False,
-                    "message": "Please fill in all required fields."
-                }, status=400)
-
-            if reorder_level < 0:
-                raise ValueError
-
-        except ValueError:
-            return JsonResponse({
+        return Response({
                 "success": False,
-                "message": "Enter a valid reorder level."
-            }, status=400)
+                "message": serializer.errors
+            },status=status.HTTP_404_NOT_FOUND)
 
-        medicine = Medicine.objects.create(
-            name= name,
-            category=category,
-            generic_name=generic_name,
-            manufacturer=manufacturer,
-            dosage_form=dosage_form,
-            strength=strength,
-            reorder_level=reorder_level,
-            description=description
-        )
-
-        return JsonResponse({
-            "success": True,
-            "message": "The medicine was created succesfully",
-            "medicine" : {
-                "med_id": medicine.pk,
-                "med_name": medicine.name,
-                "category": medicine.category
-            }
-        },status=201)
-        
-@require_http_methods(["POST"])
-def purchase_API(request):
-
-    # Get date strings from the HTML form
-    manufacture_date_str = request.POST.get("manufacture_date")
-    expiry_date_str = request.POST.get("expiry_date")
-    purchase_date_str = request.POST.get("purchase_date")
-
-    # Convert strings into Python date objects
-    manufacture_date = parse_date(manufacture_date_str or "")
-    expiry_date = parse_date(expiry_date_str or "")
-    purchase_date = parse_date(purchase_date_str or "")
-
-    # Validate dates
-    if not manufacture_date or not expiry_date or not purchase_date:
-        return JsonResponse({
-            "success": False,
-            "message": "Please enter valid manufacture, expiry and purchase dates."
-        }, status=400)
-
-    # Validate date order
-    if expiry_date <= manufacture_date:
-        return JsonResponse({
-            "success": False,
-            "message": "Expiry date must be after manufacture date."
-        }, status=400)
  
+@api_view(['DELETE','PATCH'])
+def medicine_detail_API(request,id):
+    
     try:
-        batch,txn,purchase_record=record_purchase(
-            medicine_id=request.POST.get("medicine_id"),
-            batch_number=request.POST.get("batch_number"),
-            manufacture_date=request.POST.get("manufacture_date"),
-            expiry_date=request.POST.get("expiry_date"),
-            quantity=request.POST.get("quantity"),
-            purchase_price=request.POST.get("purchase_price"),
-            selling_price=request.POST.get("selling_price") or None,
-            supplier_id=request.POST.get("supplier_id") or None,
-            user=request.user,
-            remark=request.POST.get("remark", ""),
-        )
-        return JsonResponse({
-            "success": True,
-            "message": "purchase recorded succesfully",
-            "batch_id":batch.pk,
-            "purchase_id":purchase_record.id,
-            "transaction_id": txn.pk
-        },status=201)
-    except StockError as error:
-        return JsonResponse({
-            "success": False,
-            "message":"error"
-        },status=404)
+        medicine=Medicine.objects.get(id=id)
+        
+    except Medicine.DoesNotExist:
+        return Response({
+            "success":False,
+            "message": "Medicine does not exist!"
+                },status=status.HTTP_404_NOT_FOUND)
+    if request.method == "DELETE":    
+        medicine.delete()
+        return Response({
+                    "success":True,
+                    'message':" message deleted succesfuly"
+                },status=status.HTTP_200_OK)
+    
+    elif request.method == "PATCH":
+        serializer=MedicineSerializer(medicine,data=request.data,partial=True)
 
-@require_http_methods(["POST"])
-def return_API(request):
-
-    try:
-        batch,txn = record_return(
-            batch_id=request.POST.get("batch_id"),
-            quantity=request.POST.get("quantity"),
-            user=request.user,
-            remark=request.POST.get("remark","")
-        )
-        return JsonResponse({
-            "success": True,
-            "message":"Medicine return was successful",
-            "batch_id":batch.pk,
-            "medicine":batch.medicine.name,
-            'batch':batch.batch_number,
-            'quantity':batch.quantity
-
-
-        })
-    except StockError as error:
-        return JsonResponse({
-            "success": False,
-            "message":"The return was not sucesfull"
-        },status=404)
-
-@require_http_methods(["GET","POST"])
-def supplier_API(request):
-    if request.method == "GET":
-        suppliers=Supplier.objects.all().values()
-
-        return JsonResponse({
-            "success": True,
-            "suppliers" : list(suppliers)
-        })
-    elif request.method == "POST":
-        supplier_name = request.POST.get("supplier_name", "").strip()
-        contact_person = request.POST.get("contact_person", "").strip()
-        phone = request.POST.get("phone", "").strip()
-        email = request.POST.get("email", "").strip()
-        address = request.POST.get("address", "").strip()
-        gst_number = request.POST.get("gst_number", "").strip()
-
-        if not supplier_name or not phone:
-            return JsonResponse({
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                "success": True,
+                "medicine":serializer.data,
+                "message": "Medicine updated successfuly"
+            },status=status.HTTP_200_OK
+            )
+        else:
+            return Response({
                 "success": False,
-                "message":"Supplier name and phone are required"
-            },status=401)
-        supplier = Supplier.objects.create(
-        supplier_name=supplier_name,
-        contact_person=contact_person,
-        phone=phone,
-        email=email,
-        address=address,
-        gst_number=gst_number
+                "message": "The Medicine update failed",
+                "error": serializer.error
+            },status=status.HTTP_400_BAD_REQUEST )
+
+        
+@api_view(["GET","POST"])
+def purchase_API(request):
+    if request.method == "GET":
+        purchases= Purchase.objects.select_related("medicine","supplier").order_by("-purchase_date")
+        data=[]
+
+        for purchase in purchases:
+            data.append({
+                "purchase_id": purchase.pk,
+                "supplier": (
+                    purchase.supplier.supplier_name
+                    if purchase.supplier else None
+                ),
+                "medicine": purchase.medicine.name,
+                "batch_number": purchase.batch_number,
+                "quantity": purchase.quantity,
+                "purchase_price": purchase.purchase_price,
+                "selling_price": purchase.selling_price,
+                "purchase_date": purchase.purchase_date,
+                "manufacture_date": purchase.manufacture_date,
+                "expiry_date": purchase.expiry_date,
+                "remarks": purchase.remarks
+            })
+        return Response({
+            "success": True,
+            "message": "Purchase record retrieved successfuly",
+            "purchases": data
+        },status=status.HTTP_200_OK)
+    
+    elif request.method=="POST":
+        manufacture_date_str = request.data.get("manufacture_date")
+        expiry_date_str = request.data.get("expiry_date")
+        purchase_date_str = request.data.get("purchase_date")
+
+        manufacture_date = parse_date(manufacture_date_str or "")
+        expiry_date = parse_date(expiry_date_str or "")
+        purchase_date = parse_date(purchase_date_str or "")
+
+        if not manufacture_date or not expiry_date or not purchase_date:
+            return Response({
+                "success": False,
+                "message": "Enter valid dates"
+            },status=status.HTTP_400_BAD_REQUEST)
+
+        if expiry_date <= manufacture_date :
+            return Response({
+                "success": False,
+                "message": "Expiry date should be more than manufacture date"
+            },status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            batch, txn, purchase_record = record_purchase(
+                medicine_id=request.data.get("medicine_id"),
+                batch_number=request.data.get("batch_number"),
+                manufacture_date=manufacture_date,
+                expiry_date=expiry_date,
+                purchase_date=purchase_date,
+                quantity=request.data.get("quantity"),
+                purchase_price=request.data.get("purchase_price"),
+                selling_price=request.data.get("selling_price") or None,
+                supplier_id=request.data.get("supplier_id") or None,
+                user=request.user,
+                remark=request.data.get("remark", "")
+            )
+            return Response({
+                "success": True,
+                "message": "Purchase recorded succesfuly",
+                "purchase_id":purchase_record.pk,
+                "batch_id":batch.pk,
+                "transaction_id":txn.pk,
+                "batch_quantity":batch.quantity
+            },status=status.HTTP_201_CREATED)
+        
+        except StockError as error:
+                return Response(
+        {
+            "success": False,
+            "message": str(error)
+        },
+        status=status.HTTP_400_BAD_REQUEST
     )
 
-        return JsonResponse({
-            "success": True,
-            "message": "New supplier was created",
-            "supplier_id": supplier.id
-        },status=201)
+@api_view(["GET","POST"])
+def supplier_API(request):
 
-@require_GET
+    if request.method == "GET":
+        suppliers = Supplier.objects.all()
+
+        serializer = SupplierSerializer(suppliers,many=True)
+
+        return Response({
+            "success": True,
+            "suppliers": serializer.data
+        },status=status.HTTP_200_OK)
+    
+    elif request.method == 'POST':
+        serializer=SupplierSerializer(data=request.data)
+
+        if serializer.is_valid():
+            supplier = serializer.save()
+
+            return Response({
+                "success": True,
+                "message": "Supplier created",
+                "supplier_id": supplier.id,
+                "supplier": serializer.data
+            },status=status.HTTP_201_CREATED)
+
+        return Response({
+            "success": False,
+            "message": serializer.errors
+        },status=status.HTTP_404_NOT_FOUND)
+
+@api_view(['DELETE','PATCH'])
+def supplier_detail_API(request,id):
+
+    try:
+        supplier=Supplier.objects.get(id=id)
+    except Supplier.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Supplier does not exist"
+        },status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        supplier.delete()
+        return Response({
+            "seccess": True,
+            "message": "Suplpier was deleted succesfuly"
+
+        },status=status.HTTP_200_OK)
+    elif request.method == 'PATCH':
+        serializer= SupplierSerializer(supplier,data=request.data,partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                "success": True,
+                "supplier":serializer.data,
+                "message": "Supplier updated successfuly"
+                },status=status.HTTP_200_OK)
+        else:
+             return Response({
+                    "success": False,
+                    "message": "The Supplier update failed",
+                    "error": serializer.error
+                },status=status.HTTP_400_BAD_REQUEST )
+
+@api_view(["GET"])
 def batch_API(request):
     batches=Batch.objects.select_related("medicine","supplier").all()
-    data= []
+    
+    data=[]
 
     for batch in batches:
-        data.append(
-            {
+        batchstatus,days_left=get_expiry_status(batch.expiry_date)
+
+        data.append({
+                "batch_id": batch.pk,
+                "medicine_id": batch.medicine.pk,
+                "medicine": batch.medicine.name,
+                "supplier_name": (
+                    batch.supplier.supplier_name
+                    if batch.supplier else None
+                ),
+                "batch_number": batch.batch_number,
+                "manufacture_date": batch.manufacture_date,
+                "expiry_date": batch.expiry_date,
+                "quantity": batch.quantity,
+                "purchase_price": batch.purchase_price,
+                "selling_price": batch.selling_price,
+                "expiry_status": batchstatus,
+                "days_left": days_left
+            })
+        
+    return Response({
+            "success": True,
+            "message": "batch info retrieved succesfuly",
+            "batches": data
+        },status=status.HTTP_200_OK)
+
+
+@api_view(["GET","POST"])
+def issue_API(request):
+    if request.method == "GET":
+        sales=Issue.objects.select_related("medicine","batch").order_by("-issue_date")
+        data=[]
+
+        for sale in sales:
+            data.append({
+                "issue_id":sale.pk,
+                "medicine": sale.medicine.name,
+                "batch":sale.batch.batch_number,
+                "sale_quantity":sale.quantity,
+                "issue_date":sale.issue_date,
+                "customer_name": sale.customer_name
+            })
+        return Response({
+        "success": True,
+        "message": "Sale record retrieved successfuly",
+        "sales": data
+            },status=status.HTTP_200_OK)
+     
+    elif request.method == "POST":
+ 
+
+        batch_id = request.data.get("batch_id")
+        quantity = request.data.get("quantity")
+        customer_name = str(
+            request.data.get("customer_name") or ""
+        ).strip()
+        remarks = str(
+            request.data.get("remarks") or ""
+        )
+
+        if not batch_id:
+            return Response({
+                "success": False,
+                "message": "Please select a batch"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            batch_id = int(batch_id)
+
+        except (ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Invalid batch ID"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Keep stock update and issue record together
+      
+
+            batch, txn , issueRecord = record_sale(
+                    batch_id=batch_id,
+                    quantity=quantity,
+                    customer_name=customer_name,
+                    user=request.user if request.user.is_authenticated else None,
+                    remark=remarks
+                )
+
+
+            return Response({
+                "success": True,
+                "message": "Medicine issued successfully",
+                "issue_id": issueRecord.pk,
                 "batch_id": batch.pk,
                 "medicine": batch.medicine.name,
-                "supplier_name" : (batch.supplier.supplier_name if batch.supplier else None),
-                "batch_number" : batch.batch_number,
-                "quantity": batch.quantity,
-                "expiry_date": batch.expiry_date,
-                "purchase_price": batch.purchase_price,
-                "selling_price": batch.selling_price
-            }
-        )
+                "batch_number": batch.batch_number,
+                "issued_quantity": txn.quantity,
+                "remaining_quantity": batch.quantity,
+                "transaction_id": txn.pk
+            }, status=status.HTTP_201_CREATED)
 
-    return JsonResponse({
-        "success": True,
-        "batches":data
-    })
+        except Batch.DoesNotExist:
+            return Response({
+                "success": False,
+                "message": "Selected batch does not exist"
+            }, status=status.HTTP_404_NOT_FOUND)
 
-@require_POST
-def issue_API(request):
-    batch_id=request.POST.get("batch_id")
-    quantity=request.POST.get("quantity")
-    customer_name=request.POST.get("customer_name","")
-    remark=request.POST.get("remark","")
+        except StockError as error:
+            return Response({
+                "success": False,
+                "message": str(error)
+            }, status=status.HTTP_400_BAD_REQUEST)
+    
 
-
-    try:
-        batch,txn,issue_record=record_sale(
-            batch_id=batch_id,
-            quantity=quantity,
-            customer_name=customer_name,
-            remark=remark
-        )
-        return JsonResponse({
-            "success": True,
-            "message": "The sale was procesed succesfully",
-            "issue_id": issue_record.id,
-            "medicine":batch.medicine.name,
-            "batch_number":batch.batch_number,
-            "transaction_id":txn.pk
-        },status=201)
-    except StockError as e:
-        return JsonResponse({
-            "success": False,
-            "message":"There was an error while processing sale"
-        },status=401)
-
-@require_POST
+@api_view(["GET", "POST"])
 def return_API(request):
-    batch_id=request.POST.get("batch_id")
-    quantity=request.POST.get("quantity")
-    remark=request.POST.get("remark","")
 
-    try:
-        batch,txn= record_return(
-            batch_id=batch_id,
-            quantity=quantity,
-            remark=remark
-        )
-        return JsonResponse({
+    # GET: Retrieve all medicine return records
+    if request.method == "GET":
+
+        returns = Transaction.objects.filter(
+            transaction_type="return"
+        ).select_related(
+            "medicine", "batch"
+        ).order_by("-transaction_date")
+
+        data = []
+
+        for ret in returns:
+            data.append({
+                "return_id": ret.pk,
+                "medicine": ret.medicine.name,
+                "batch": (
+                    ret.batch.batch_number
+                    if ret.batch else None
+                ),
+                "quantity": ret.quantity,
+                "return_date": ret.transaction_date,
+                "remarks": ret.remark
+            })
+
+        return Response({
             "success": True,
-            "message": "Medicine return was successful",
-            "batch_id": batch.pk,
-            "medicine": batch.medicine.name,
-            "quantity": batch.quantity,
-            "transaction_id":txn.pk
-        },status=201)
+            "message": "Return records retrieved successfully",
+            "returns": data
+        }, status=status.HTTP_200_OK)
 
-    except StockError as error:
-        return JsonResponse({
-            "success": False,
-            "message": error
-        },status=401)
-@require_GET
+    # POST: Record a medicine return
+    elif request.method == "POST":
+
+        batch_id = request.data.get("batch_id")
+        quantity = request.data.get("quantity")
+        reason = str(request.data.get("reason") or "").strip()
+        remarks = str(request.data.get("remarks") or "").strip()
+
+        if not batch_id:
+            return Response({
+                "success": False,
+                "message": "Please select a batch"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            batch_id = int(batch_id)
+
+        except (ValueError, TypeError):
+            return Response({
+                "success": False,
+                "message": "Invalid batch ID"
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Combine reason and remarks because Transaction
+        # currently has only one remark field.
+        remark = f"Reason: {reason}. Remarks: {remarks}".strip()
+
+        try:
+            batch, txn = record_return(
+                batch_id=batch_id,
+                quantity=quantity,
+                user=(
+                    request.user
+                    if request.user.is_authenticated
+                    else None
+                ),
+                remark=remark
+            )
+
+            return Response({
+                "success": True,
+                "message": "Medicine return recorded successfully",
+                "return_id": txn.pk,
+                "batch_id": batch.pk,
+                "medicine": batch.medicine.name,
+                "batch_number": batch.batch_number,
+                "returned_quantity": txn.quantity,
+                "remaining_quantity": batch.quantity,
+                "transaction_id": txn.pk
+            }, status=status.HTTP_201_CREATED)
+
+        except Batch.DoesNotExist:
+            return Response({
+                "success": False,
+                "message": "Selected batch does not exist"
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        except StockError as error:
+            return Response({
+                "success": False,
+                "message": str(error)
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+@api_view(["GET"])
 def transaction_API(request):
     transactions=Transaction.objects.select_related("medicine","batch").order_by("-transaction_date")
     data=[]
@@ -374,86 +551,108 @@ def transaction_API(request):
             "quantity":transaction.quantity,
             "transaction_date":transaction.transaction_date
         })
-    return JsonResponse({
+    return Response({
             "success":  True,
             "transactions":data
         })
-@require_GET
+
+@api_view(["GET"])
 def dashboard_API(request):
-    total_medicines=Medicine.objects.count()
-    total_batches=Batch.objects.count()
 
-    total_stock=(
-        Batch.objects.aggregate(
-        total=Sum("quantity")
-    )['total'] or 0
-    )
+    # Get today's date
+    today = timezone.localdate()
 
-    low_stock_count=0
-    near_expiry_count=0
-    expired_count=0
+    # Calculate the date 30 days from today
+    near_expiry_date = today + timedelta(days=30)
 
-    batches= Batch.objects.select_related("medicine").all()
+    # 1. Total number of medicines
+    total_medicines = Medicine.objects.count()
 
-    for batch in batches:
-        if batch.quantity <= batch.medicine.reorder_level:
-            low_stock_count+=1
+    # 2. Total number of batches
+    total_batches = Batch.objects.count()
 
-        status,days_left=get_expiry_status(batches.expiry_date)
+    # 3. Total quantity of stock
+    total_stock = Batch.objects.aggregate(
+        total=Coalesce(Sum("quantity"), Value(0))
+    )["total"]
 
-        if status== "NEAR_EXPIRY":
-            near_expiry_count+=1
-        if status == "EXPIRED":
-            expired_count+=1
+    # 4. Count medicines with low stock
+    low_stock = Medicine.objects.annotate(
+        total_quantity=Coalesce(
+            Sum("batch__quantity"),
+            Value(0)
+        )
+    ).filter(
+        total_quantity__lte=F("reorder_level")
+    ).count()
 
+    # 5. Count batches nearing expiry (within 30 days)
+    near_expiry = Batch.objects.filter(
+        expiry_date__gte=today,
+        expiry_date__lte=near_expiry_date
+    ).count()
 
-        return JsonResponse({
-            "success":True,
+    # 6. Count expired batches
+    expired = Batch.objects.filter(
+        expiry_date__lt=today
+    ).count()
+
+    return Response({
+        "success": True,
+        "dashboard": {
             "total_medicines": total_medicines,
             "total_batches": total_batches,
             "total_stock": total_stock,
-            "low_stock": low_stock_count,
-            "near_expiry": near_expiry_count,
-            "expired": expired_count
-        })
-@require_GET
-def inventory_API(request):
-    medicines= Medicine.objects.all()
-       
-    data=[]
+            "low_stock": low_stock,
+            "near_expiry": near_expiry,
+            "expired": expired
+        }
+    })
 
-    for medicine in medicines:
-        total_quantity = (
-            Batch.objects.filter(
-                medicine=medicine
-            ).aggregate(
-                total=Sum("quantity")
-            )["total"] or 0
+
+@api_view(["GET"])
+def inventory_API(request):
+    inventory =Batch.objects.select_related("medicine").all()
+    medicine_stock = {
+    item["medicine_id"]: item["total_quantity"]
+    for item in Batch.objects.values("medicine_id").annotate(
+            total_quantity=Sum("quantity")
         )
+    }
+
+    data=[]
+    for inv in inventory:
+        batchstatus,days_left=get_expiry_status(inv.expiry_date)
+        # Calculate stock status
+
+
+        total_quantity = medicine_stock.get(inv.medicine_id, 0)
+
+        if total_quantity <= inv.medicine.reorder_level:
+            stock_status = "LOW STOCK"
+        else:
+            stock_status = "IN STOCK"
 
         data.append({
-            "id": medicine.id,
-            "name": medicine.name,
-            "generic_name": medicine.generic_name,
-            "manufacturer": medicine.manufacturer,
-            "dosage_form": medicine.dosage_form,
-            "strength": medicine.strength,
-            "total_stock": total_quantity,
-            "reorder_level": medicine.reorder_level,
-            "status": (
-                "LOW STOCK" 
-                if total_quantity<= medicine.reorder_level 
-                else "IN STOCK"
-            )
+            "medicine":inv.medicine.name,
+            "batch_number":inv.batch_number,
+            "quantity":inv.quantity,
+            "reorder_level": inv.medicine.reorder_level,
+            "stock_status":stock_status,
+            "expiry_status":batchstatus,
+            "days_left":days_left,
+            "category":inv.medicine.category
         })
-    return JsonResponse({
-            "success" : True,
-            "message": "Inventory retrieved",
-            "Inventory": data
+    return Response({
+        "success":True,
+        "message":"Inventory info retrieved",
+        "inventory":data 
+    },status=status.HTTP_200_OK)
 
-        },status=201)
+
+
     
-@require_GET
+@api_view(["GET"])
 def lowstock_API(request):
     medicines=Medicine.objects.annotate(
         total_stock= Sum("batch__quantity")
@@ -464,7 +663,6 @@ def lowstock_API(request):
     data=[]
     for medicine in medicines:
         total_stock=medicine.total_stock or 0
-        reorder_level=medicine.reorder_level
         data.append({
             "medicine_id": medicine.pk,
             "name":medicine.name,
@@ -474,12 +672,12 @@ def lowstock_API(request):
             "shortage": max(medicine.reorder_level - total_stock,0)
         })
 
-    return JsonResponse({
+    return Response({
             "success":True,
             "low_stock": data
         })
 
-@require_GET
+@api_view(["GET"])
 def expiry_API(request):
     batches=Batch.objects.select_related("medicine").all()
     data=[]
@@ -499,7 +697,7 @@ def expiry_API(request):
                 "days_left": days_left
             })
 
-    return JsonResponse({
+    return Response({
                 "success":True,
                 "message":  "Expiry data retrieved",
                 "expiry_data":data

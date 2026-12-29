@@ -5,27 +5,63 @@
             <thead class="table-dark">
                 <tr>
                     <th scope="col">Medicine</th>
-                    <th scope="col">Batch</th>
+                    <th scope="col">Manufacturer</th>
                     <th scope="col">CurrentQuantity</th>
                     <th scope="col">Reorder Level</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Shortage</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>Amoxicillin</td>
-                    <td>A001</td>
-                    <td>10</td>
-                    <td>20</td>
-                    <td><span class="badge bg-danger">LOW STOCK</span></td>
-                </tr>
-                <tr>
-                    <td>Cetirizine</td>
-                    <td>C001</td>
-                    <td>5</td>
-                    <td>15</td>
-                    <td><span class="badge bg-danger">LOW STOCK</span></td>
-                </tr>
+            <tbody id="lowstock_table_body">
+               
             </tbody>
         </table>
     </div>
+
+    <script>
+let allLowStockStatus = []
+
+function displayLowstock(Lowstocks) {
+        const tablebody = document.getElementById("lowstock_table_body");
+        tablebody.innerHTML = "";
+
+        Lowstocks.forEach(function(Lowstock) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                Lowstock.name,
+                Lowstock.manufacturer,
+                Lowstock.total_stock,
+                Lowstock.reorder_level,
+                Lowstock.shortage
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+        });
+
+        tablebody.appendChild(row);
+        });
+    }
+
+async function loadLowstock(){
+    try {
+        const response = await fetch('/api/lowstock/');
+        const data = await response.json()
+
+        if (!response.ok){
+            console.log("Failed to load expiry Info",data);
+            return;
+        }
+        allLowStockStatus = data.low_stock;
+        displayLowstock(allLowStockStatus)
+    }
+    catch (error){
+
+        console.log("Error loading Expiry data", error)
+    };
+};
+loadLowstock()
+    </script>

@@ -9,17 +9,16 @@
             <div class="col-md-3">
                 <label for="batch_select_medicine" class="form-label fw-semibold">Medicine</label>
                 <select id="batch_select_medicine" class="form-select focus-ring">
-                    <option value="all">All Medicines</option>
-                    <option value="paracetamol">Paracetamol</option>
+                    <option value="">All Medicines</option>
                 </select>
             </div>
             <div class="col-md-3">
                 <label for="batch_select_expiry" class="form-label fw-semibold">Expiry Status</label>
                 <select id="batch_select_expiry" class="form-select focus-ring">
-                    <option value="all">All</option>
-                    <option value="normal">Normal</option>
-                    <option value="near_expiry">Near Expiry</option>
-                    <option value="expired">Expired</option>
+                    <option value="">All</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="NEAR_EXPIRY">Near Expiry</option>
+                    <option value="EXPIRED">Expired</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -37,57 +36,128 @@
                     <th scope="col">ID</th>
                     <th scope="col">Medicine</th>
                     <th scope="col">Batch</th>
-                    <th scope="col">Mfg Date</th>
                     <th scope="col">Expiry</th>
                     <th scope="col">Quantity</th>
+                    <th scope="col">Selling Price</th>
+                    <th scope="col">Expiry status</th>
+                    <th scope="col">Days Left</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>Paracetamol</td>
-                    <td>P001</td>
-                    <td>01-03-2026</td>
-                    <td>01-01-2028</td>
-                    <td>100</td>
-                </tr>
+            <tbody id="batch_table_body">
+              
             </tbody>
         </table>
     </div>
 </div>
 
 <script>
-    $(document).ready(function(){
-        $("#batch_search_btn").click(function(e){
-        e.preventDefault();
-    let Search_input=document.getElementById("batch_search_input").value;
-    let Medicine_input= document.getElementById("batch_select_medicine").value;
-    let Expiry_Status= document.getElementById("batch_select_expiry").value;
+    console.log("Purchase Management loaded");
+    //All purchase variable
+    let allBatches=[];
+    
+    function displayBatches(batches) {
+        const tablebody = document.getElementById("batch_table_body");
+        tablebody.innerHTML = "";
 
-    Search_input=Search_input.toLowerCase().trim();
-    Medicine_input=Medicine_input.toLowerCase().trim();
-    if(Search_input==""||Search_input==null){
-        $("#batch_search_validity").text("Enter search input");
-        }
-    else if(Medicine_input=="None"||Medicine_input==null){
-            $("#batch_search_validity").text("Select a medicine")
-        }
-    else if(Expiry_Status=="None"){
-        $("#batch_search_validity").text("Select expiry status")
-    }
-       
-        $("#Batch_Table tbody tr").each(function(){
-        
-            let row_search=$(this).text().toLowerCase();
-            
-            if(row_search.includes(Search_input)&&row_search.includes(Medicine_input)){
-                $(this).show();
-            }
-            else{
-                $(this).hide();
-            } 
+        batches.forEach(function(batch) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                batch.batch_id,
+                batch.medicine,
+                batch.batch_number,
+                batch.expiry_date,
+                batch.quantity,
+                batch.selling_price,
+                batch.expiry_status,
+                batch.days_left
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
+            });
+
+            tablebody.appendChild(row);
         });
+    }
 
-    });  
-    });
+async function loadBatch(){
+    try {
+        const response = await fetch('/api/batch/');
+        const data = await response.json()
+
+        if (!response.ok){
+            console.log("Failed to load batch Info",data);
+            return;
+        }
+        allBatches= data.batches;
+        displayBatches(allBatches)
+    }
+    catch (error){
+
+        console.log("Error loading batches", error)
+    };
+};
+
+function SearchValues(){
+            const InputValue = document.getElementById("batch_search_input").value.toLowerCase().trim();
+            const MedSearch = document.getElementById("batch_select_medicine").value.toLowerCase().trim();
+            const StatusSearch = document.getElementById("batch_select_expiry").value.toUpperCase();
+            const filteredBatches = allBatches.filter(function(batch) {
+            return (
+                String(batch.batch_number ?? "").toLowerCase().includes(InputValue) ||
+                String(batch.medicine.pk ?? "").toLowerCase().includes(MedSearch) ||
+                String(batch.expiry_status ?? "").toLowerCase().includes(StatusSearch)
+            );  
+        })
+        displayBatches(filteredBatches)
+        console.log("the search click works")
+        console.log(filteredBatches)
+};
+//Search button eventlistener
+document.getElementById("batch_search_btn").addEventListener("click",SearchValues);
+
+
+loadBatch()
+loadPurchaseMedicines()
+
+ function loadPurchaseMedicines() {
+
+        const medicineSelect = document.querySelector("#batch_select_medicine");
+
+        if (!medicineSelect) {
+            console.error("Medicine dropdown not found");
+            return;
+        }
+
+        $.ajax({
+            url: "/api/medicines/",
+            type: "GET",
+
+            success: function (response) {
+
+                console.log("Medicines loaded:", response);
+
+
+
+                response.medicines.forEach(function (medicine) {
+
+                    const option = document.createElement("option");
+
+                    option.value = medicine.name;
+                    option.textContent = medicine.name;
+
+                    medicineSelect.appendChild(option);
+
+                });
+            },
+
+            error: function (xhr) {
+                console.error("Error loading medicines:", xhr.responseText);
+            }
+        });
+    }
 </script>

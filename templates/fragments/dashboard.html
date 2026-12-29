@@ -57,3 +57,46 @@
         </div>
     </div>
 </div>
+<script>
+function loadDashboard() {
+
+    fetch("/api/dashboard/")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to load dashboard data");
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            if (!data.success) {
+                throw new Error("Dashboard API returned an error");
+            }
+
+            const dashboard = data.dashboard;
+
+            document.getElementById("dash_medicines").textContent =
+                dashboard.total_medicines;
+
+            document.getElementById("dash_batches").textContent =
+                dashboard.total_batches;
+
+            document.getElementById("dash_total_stock").textContent =
+                dashboard.total_stock.toLocaleString();
+
+            document.getElementById("dash_low_stock").textContent =
+                dashboard.low_stock;
+
+            document.getElementById("dash_near_expiry").textContent =
+                dashboard.near_expiry;
+
+            document.getElementById("dash_expired").textContent =
+                dashboard.expired;
+
+        })
+        .catch(error => {
+            console.error("Error loading dashboard:", error);
+        });
+}
+loadDashboard()
+</script>

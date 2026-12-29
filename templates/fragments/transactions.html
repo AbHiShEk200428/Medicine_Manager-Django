@@ -39,19 +39,71 @@
                     <th scope="col">Batch</th>
                     <th scope="col">Type</th>
                     <th scope="col">Quantity</th>
-                    <th scope="col">Date / Time</th>
+                    <th scope="col">Transaction Date</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>Paracetamol</td>
-                    <td>P001</td>
-                    <td><span class="badge bg-primary">PURCHASE</span></td>
-                    <td>50</td>
-                    <td>2026-10-28 14:30</td>
-                </tr>
+            <tbody id="transaction_table_body">
+             
             </tbody>
         </table>
     </div>
 </div>
+
+<script>
+
+    async function loadTransaction(){
+        try{
+            const response = await fetch ('/api/transaction/');
+            const data= await response.json()
+
+            if (!response.ok){
+                console.log("Failed to load transaction Info",data);
+                return;
+            }
+
+            const tablebody = document.getElementById("transaction_table_body")
+
+            tablebody.innerHTML="";
+
+            data.transactions.forEach(function(transaction){
+                const row = document.createElement("tr");
+
+
+                const idCell=document.createElement("td")
+                idCell.textContent= transaction.transaction_id
+
+                const medicineCell=document.createElement("td");
+                medicineCell.textContent= transaction.medicine
+
+                const quantityCell=document.createElement("td");
+                quantityCell.textContent= transaction.quantity
+
+                const batchCell=document.createElement("td");
+                batchCell.textContent = transaction.batch_number
+
+                const typeCell=document.createElement("td")
+                typeCell.textContent= transaction.transaction_type
+
+                const txndateCell=document.createElement("td")
+                txndateCell.textContent=transaction.transaction_date
+
+                row.appendChild(idCell)
+                row.appendChild(medicineCell)
+                row.appendChild(batchCell)
+                row.appendChild(typeCell)
+                row.appendChild(quantityCell)
+                row.appendChild(txndateCell)
+
+                tablebody.appendChild(row)
+
+
+
+            })
+        }
+        catch (error){
+
+        console.log("Error loading transaction info", error)
+    };
+    }
+loadTransaction()
+</script>

@@ -9,9 +9,8 @@
             <div class="col-md-3">
                 <label for="inv_category" class="form-label fw-semibold">Category</label>
                 <select id="inv_category" class="form-select focus-ring">
-                    <option value="all">All Categories</option>
-                    <option value="painkillers">Painkillers</option>
-                    <option value="antibiotics">Antibiotics</option>
+                    <option value="">All Categories</option>
+                     
                 </select>
             </div>
             <div class="col-md-3">
@@ -35,69 +34,120 @@
             <thead class="table-dark">
                 <tr>
                     <th scope="col">Medicine</th>
+                    <th scope="col">Batch number</th>
                     <th scope="col">Quantity</th>
                     <th scope="col">Reorder Level</th>
                     <th scope="col">Status</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td>Paracetamol</td>
-                    <td>100</td>
-                    <td>20</td>
-                    <td><span class="badge bg-success">IN STOCK</span></td>
-                </tr>
-                <tr>
-                    <td>Amoxicillin</td>
-                    <td>A001</td>
-                    <td>10</td>
-                    <td>20</td>
-                    <td><span class="badge bg-danger">LOW STOCK</span></td>
-                </tr>
+            <tbody id="inventory_table_body">
+                
+
             </tbody>
         </table>
     </div>
 </div>
 
 <script>
-    $(document).ready(function(){
-        $("#inv_search_btn").click(function(e){
-        e.preventDefault();
-    let Search_input=document.getElementById("inv_search_input").value;
-    let Inventory_Category= document.getElementById("inv_category").value;
-    let Inventory_Status= document.getElementById("inv_status").value;
-
-    Search_input=Search_input.toLowerCase().trim();
-    Inventory_Category=Inventory_Category.toLowerCase().trim();
-    Inventory_Status=Inventory_Status.toLowerCase().trim();
+     console.log("inventory Management loaded");
+    //All purchase variable
+    let allInventory=[];
     
-    if(Search_input==""||Search_input==null){
-        $("#inv_search_validity").text("Enter in search input");
-        }
-        else if(Inventory_Category=="none"){
-            $("#inv_search_validity").text("Select a Medicine category");
-        }
-        else if(Inventory_Status=="none"){
-            $("#inv_search_validity").text("Select a Medicine status");
-        }
-       
-        $("#Inventory_Table tbody tr").each(function(){
-        
-            let row_search=$(this).text().toLowerCase();
-            
-            if(row_search.includes(Search_input)){
-                if(row_search.includes(Inventory_Category)){
-                    if(row_search.includes(Inventory_Status)){
-                        $(this).show();
-                    }
-                }
-                
-            }
-            else{
-                $(this).hide();
-            } 
+    function displayInventory(Inventory) {
+        const tablebody = document.getElementById("inventory_table_body");
+        tablebody.innerHTML = "";
+
+        Inventory.forEach(function(Inventory) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                Inventory.medicine,
+                Inventory.batch_number,
+                Inventory.quantity,
+                Inventory.reorder_level
+            ];
+
+            values.forEach(function(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
         });
 
-    });  
-    });
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+
+        badge.classList.add("badge");
+
+        if (Inventory.stock_status === "LOW STOCK") {
+            badge.classList.add("bg-danger");
+        }
+        else {
+            badge.classList.add("bg-success");
+        }
+
+        badge.textContent = Inventory.stock_status;
+
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+
+        tablebody.appendChild(row);
+        });
+    }
+
+async function loadInventory(){
+    try {
+        const response = await fetch('/api/inventory/');
+        const data = await response.json()
+
+        if (!response.ok){
+            console.log("Failed to load batch Info",data);
+            return;
+        }
+        allInventory= data.inventory;
+        displayInventory(allInventory)
+    }
+    catch (error){
+
+        console.log("Error loading inventory", error)
+    };
+};
+loadInventory()
+loadCategory()
+function loadCategory() {
+
+        const categorySelect = document.querySelector("#inv_category");
+
+        if (!categorySelect) {
+            console.error("Category dropdown not found");
+            return;
+        }
+
+        $.ajax({
+            url: "/api/inventory/",
+            type: "GET",
+
+            success: function (response) {
+
+                console.log("Category loaded:", response);
+
+
+
+                response.inventory.forEach(function (inventory) {
+
+                    const option = document.createElement("option");
+
+                    option.value = inventory.category;
+                    option.textContent = inventory.category;
+
+                    categorySelect.appendChild(option);
+
+                });
+            },
+
+            error: function (xhr) {
+                console.error("Error loading medicines:", xhr.responseText);
+            }
+        });
+    }
 </script>
