@@ -123,7 +123,7 @@ def users_fragment(request):
         return redirect_user_by_role(request, request.user)
 
     return render(request, "fragments/users.html")
-
+ 
 def login_view(request):
 
     if request.user.is_authenticated:
@@ -151,6 +151,7 @@ def login_view(request):
 
             login(request, user)
 
+            request.session.set_expiry(0)
             return redirect_user_by_role(request, user)
 
         return render(request, "auth/login.html", {

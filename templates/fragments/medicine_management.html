@@ -283,6 +283,7 @@ medicineForm.addEventListener('submit',async function(event){
         }
 
         console.log("Medicine added:", data);
+        loadMedicines();
         alert(data.message);
 
         medicineForm.reset();

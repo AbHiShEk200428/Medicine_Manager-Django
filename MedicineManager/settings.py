@@ -25,9 +25,16 @@ SECRET_KEY = 'django-insecure-lt^l*2@2)^&oual0gwg=e%=#)za__4sou37!vzzi*(((__8^09
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'abcd-12-34-56.ngrok-free.app',
+    'nondiscriminatively-textless-elna.ngrok-free.dev',
+]
 
-
+CSRF_TRUSTED_ORIGINS = [
+    "https://nondiscriminatively-textless-elna.ngrok-free.dev",
+]
 # Application definition
 
 INSTALLED_APPS = [

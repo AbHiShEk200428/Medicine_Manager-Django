@@ -9,7 +9,8 @@ urlpatterns = [
     #LOGIN AND LOGOUT
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
-    
+
+    #Fragment loading
     path('fragments/dashboard/',views.dashboard_fragment,name='dashboard'),
     path('fragments/inventory/',views.inventory_fragment,name='inventory'),
     path('fragments/medicine/',views.medicine_fragment,name='medicine'),
