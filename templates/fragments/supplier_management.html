@@ -294,7 +294,8 @@ updateSupplierForm.addEventListener("submit",async function(event){
 
     const formData = new FormData(updateSupplierForm);
     const csrftoken = formData.get("csrfmiddlewaretoken");
-
+    console.log(csrftoken)
+    
     try {
         const response = await fetch(`api/supplier/${selectedSupplierId}/`,{
             method : "PATCH",

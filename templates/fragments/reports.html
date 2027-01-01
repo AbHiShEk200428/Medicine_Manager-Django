@@ -1,40 +1,113 @@
+
 <div class="container py-3">
+
+    <!-- Report filters -->
     <div class="card p-4 shadow-sm mb-4">
+
         <h4 class="mb-3 text-primary">Reports</h4>
-        <form id="issue_form">
+
+        <form id="report_form">
+
             <div class="row g-3">
+
+                <!-- Report Type -->
                 <div class="col-md-4">
-                    <label for="Issue_Medicine" class="form-label fw-semibold">Report Type</label>
-                    <select id="Issue_Medicine" class="form-select focus-ring">
+                    <label for="Issue_Medicine"
+                           class="form-label fw-semibold">
+                        Report Type
+                    </label>
+
+                    <select id="Issue_Medicine"
+                            class="form-select focus-ring">
                         <option value="None">==Select Report==</option>
                         <option value="Sales">Sales Report</option>
                         <option value="Inventory">Inventory Report</option>
                     </select>
                 </div>
-             
-              <div class="col-md-4">
-                    <label for="Issue_FromDate" class="form-label fw-semibold">From Date</label>
-                    <input type="date" id="Issue_FromDate" class="form-control focus-ring">
+
+                <!-- From Date -->
+                <div class="col-md-4" id="from_date_container">
+                    <label for="Issue_FromDate"
+                           class="form-label fw-semibold">
+                        From Date
+                    </label>
+
+                    <input type="date"
+                           id="Issue_FromDate"
+                           class="form-control focus-ring">
                 </div>
-                <div class="col-md-4">
-                    <label for="Issue_ToDate" class="form-label fw-semibold">To Date</label>
-                    <input type="date" id="Issue_ToDate" class="form-control focus-ring">
+
+                <!-- To Date -->
+                <div class="col-md-4" id="to_date_container">
+                    <label for="Issue_ToDate"
+                           class="form-label fw-semibold">
+                        To Date
+                    </label>
+
+                    <input type="date"
+                           id="Issue_ToDate"
+                           class="form-control focus-ring">
                 </div>
+
+                <!-- Medicine -->
                 <div class="col-md-4">
-                    <label for="Issue_Batch" class="form-label fw-semibold">Medicine</label>
-                    <select id="Issue_Batch" class="form-select focus-ring">
-                        <option value="None">Select Medicine</option>
-                        <option value="Paracetamol">Paracetamol</option>
+                    <label for="Report_medicine"
+                           class="form-label fw-semibold">
+                        Medicine
+                    </label>
+
+                    <select id="Report_medicine"
+                            class="form-select focus-ring">
+
+                        <option value="None">All Medicines</option>
+
                     </select>
                 </div>
-                
-               
+
             </div>
 
-            <p id="Issue_validity" class="text-danger small mt-2 mb-3 text-center"></p>
+            <p id="Issue_validity"
+               class="text-danger small mt-3 text-center"></p>
 
             <div class="d-grid gap-2 col-md-6 mx-auto">
-                <button type="button" class="btn btn-primary rounded-pill" id="Issue_Btn">Generate Report</button>
+
+                <button type="button"
+                        class="btn btn-primary rounded-pill"
+                        id="Issue_Btn">
+                    Generate Report
+                </button>
+
             </div>
+
         </form>
+
     </div>
+
+
+    <!-- Report Results -->
+    <div class="card p-4 shadow-sm">
+
+        <h5 class="mb-3 text-primary">Report Results</h5>
+
+        <div id="report_message"
+             class="text-center text-muted">
+            Select a report type and click Generate Report.
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover"
+                   id="report_table"
+                   style="display: none;">
+
+                <thead id="report_table_head"></thead>
+
+                <tbody id="report_table_body"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

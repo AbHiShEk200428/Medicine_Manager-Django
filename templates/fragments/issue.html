@@ -214,7 +214,7 @@ loadBatchesDropdown();
     }
 
 // Store all batches retrieved from the API
-let allBatchDrops = [];
+ 
 
 // Load batches from Django API
 async function loadBatchesDropdown() {
@@ -259,7 +259,7 @@ function filterBatches() {
     }
 
     // Find batches belonging to the selected medicine
-    const filteredBatches = allBatches.filter(function(batch) {
+    const filteredBatches = allBatchDrops.filter(function(batch) {
         return batch.medicine_id === selectedMedicineId;
     });
 
@@ -292,7 +292,7 @@ document.querySelector("#Issue_Batch")
 
         const stockInput = document.querySelector("#Available_Stock_Val");
 
-        const selectedBatch = allBatches.find(function(batch) {
+        const selectedBatch = allBatchDrops.find(function(batch) {
             return batch.batch_id === selectedBatchId;
         });
 

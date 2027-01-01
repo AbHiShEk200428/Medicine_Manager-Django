@@ -142,6 +142,8 @@ triggerTabList.forEach(tabEl => {
     });
 });
 
-
+$(document).on("click", "#Add_user", function () {
+    console.log("Add User button clicked");
+});
 });
 

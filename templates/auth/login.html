@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 40px 16px;
+        }
+
+        #Login_page{
+            background-color: #ffffff;
+            border: 1px solid #587fb1;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(76, 115, 173, 0.06);
+            padding: 40px;
+            width: 350px;
+            height: auto;
+            margin: 20px auto;
+            box-sizing: border-box;
+        }
+
+
+        label {
+            margin: 8px 0 4px 0;
+            display: block;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            margin: 4px 0 12px 0;
+            padding: 8px 12px;
+            width: 90%;
+            border: 1px solid #76a6e1;
+            border-radius: 6px;
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2563eb;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        input[type="radio"] {
+            width: auto;
+            margin: 6px 4px;
+            cursor: pointer;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        #Login_Btn {
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            width: 90%;
+            margin-top: 8px;
+        }
+
+        #Login_Btn:hover {
+            background-color: #1d4ed8;
+        }
+
+
+
+        #Log_Btn {
+            background-color: #f8fafc;
+            color: #334155;
+            border: 1px solid #27aa39;
+            padding: 6px 20px;
+            margin: 4px;
+            
+        }
+
+        #Log_Btn:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+
+        #Login_validity {
+            font-size: 13px;
+            font-weight: 500;
+            color: #dc2626 !important;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+<div>
+    <div id="Login_page">
+     <form action="{% url "login" %}" method="post">
+
+        {% csrf_token %}
+
+        {% if error %}
+            <p class="text-danger">{{ error }}</p>
+        {% endif %}
+
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username">
+    <br>
+        <label for="password">Password</label>
+        <input type="password"  id="password" name="password">
+    <br>
+ 
+
+        <button type="submit" id="Login_Btn">LOGIN</button>
+        <p id="Login_validity" style="color: red;"></p>
+    </form>
+    
+
+<script>
+    const Login=document.getElementById("Login_Btn");
+    Login.addEventListener("submit",function(){
+       
+
+        const Username=document.getElementById("username").value;
+        const Password=document.getElementById("password").value;
+      
+        const Login_validity= document.getElementById("Login_validity");
+        const passlength= Password.length;
+        const Username_length= Username.length;
+
+        if (Username == "" || Username == null) {
+            Login_validity.textContent = "Enter a valid username";
+            e.preventDefault();
+        }
+        else if (Username_length < 6) {
+            Login_validity.textContent = "Username cant be less than 6 characters";
+            e.preventDefault();
+        }
+        else if (Password == "" || Password == null) {
+            Login_validity.textContent = "Enter a valid password";
+            e.preventDefault();
+        }
+        else if(Password.length < 8){
+            Login_validity.textContent="Password cant be less than 8 characters";
+            e.preventDefault();
+        }
+
+
+       
+    })
+</script>
+
+
+
+<script src="https://code.jquery.com/jquery-4.0.0.js" integrity="sha256-9fsHeVnKBvqh3FB2HYu7g2xseAZ5MlN6Kz/qnkASV8U=" crossorigin="anonymous"></script>
+
+</body>
+</html>

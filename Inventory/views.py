@@ -1,6 +1,14 @@
 from django.shortcuts import render
 from django.contrib import messages
 
+from django.contrib.auth import authenticate, login, logout
+
+#Admin user
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
 #Serializer imports
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -11,7 +19,7 @@ from .serializers import MedicineSerializer,SupplierSerializer
 from django.conf.locale import te
 from django.http import HttpResponse,HttpResponseRedirect,JsonResponse
 from django.urls import reverse
-from django.shortcuts import render
+from django.shortcuts import render,redirect
 from django.template import loader
 from django.db.models import Sum,F, Value
 from django.utils.dateparse import parse_date
@@ -38,8 +46,14 @@ from .services import (StockError,_validate_positive_int,
 # Main role shells
 
 def admin_dashboard(request):
-    
-    return render(request, "modules/index.html")
+
+    if not request.user.is_authenticated:
+        return redirect("login")
+
+    if not is_admin_user(request.user):
+        return redirect_user_by_role(request, request.user)
+
+    return render(request, "modules/admin.html")
 
 
 def pharmacist_dashboard(request):
@@ -101,7 +115,217 @@ def reports_fragment(request):
 
 
 def users_fragment(request):
+
+    if not request.user.is_authenticated:
+        return redirect("login")
+
+    if not is_admin_user(request.user):
+        return redirect_user_by_role(request, request.user)
+
     return render(request, "fragments/users.html")
+
+def login_view(request):
+
+    if request.user.is_authenticated:
+        return redirect_user_by_role(request, request.user)
+
+    if request.method == "POST":
+
+        username = request.POST.get("username")
+        password = request.POST.get("password")
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
+        if user is not None:
+
+            try:
+                user.profile
+            except UserProfile.DoesNotExist:
+                return render(request, "auth/login.html", {
+                    "error": "Contact the administrator. Your account has no role assigned."
+                })
+
+            login(request, user)
+
+            return redirect_user_by_role(request, user)
+
+        return render(request, "auth/login.html", {
+            "error": "Invalid username or password."
+        })
+
+    return render(request, "auth/login.html")
+
+
+def redirect_user_by_role(request, user):
+
+    try:
+        role = user.profile.role
+    except UserProfile.DoesNotExist:
+        logout(request)
+        return redirect("login")
+
+    if role == "Admin":
+        return redirect("/")
+
+    elif role == "Pharmacist":
+        return redirect("/pharmasist_dashboard/")
+
+    elif role == "InventoryStaff":
+        return redirect("/inventory_staff_dashboard/")
+
+    logout(request)
+    return redirect("login")
+
+def is_admin_user(user):
+
+    if not user.is_authenticated:
+        return False
+
+    try:
+        return user.profile.role == "Admin"
+    except UserProfile.DoesNotExist:
+        return False
+
+@api_view(["GET", "POST"])
+def users_API(request):
+
+    # Only Admin can access this API
+    if not is_admin_user(request.user):
+        return Response({
+            "success": False,
+            "message": "You do not have permission to manage users."
+        }, status=status.HTTP_403_FORBIDDEN)
+
+    # GET: Retrieve users
+    if request.method == "GET":
+
+        profiles = UserProfile.objects.select_related("user").all()
+
+        data = []
+
+        for profile in profiles:
+
+            user = profile.user
+
+            data.append({
+                "id": user.id,
+                "fullname": user.get_full_name() or user.username,
+                "username": user.username,
+                "email": user.email,
+                "role": profile.role
+            })
+
+        return Response({
+            "success": True,
+            "users": data
+        }, status=status.HTTP_200_OK)
+    if request.method == "POST":
+        # POST: Create staff account
+        fullname = str(request.data.get("fullname") or "").strip()
+        username = str(request.data.get("username") or "").strip()
+        email = str(request.data.get("email") or "").strip()
+        password = request.data.get("password") or ""
+        role = request.data.get("role")
+
+        # Validate required fields
+        if not all([fullname, username, email, password, role]):
+            return Response({
+                "success": False,
+                "message": "All fields are required."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate role
+        allowed_roles = [
+            "Admin",
+            "Pharmacist",
+            "InventoryStaff"
+        ]
+
+        if role not in allowed_roles:
+            return Response({
+                "success": False,
+                "message": "Invalid role selected."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check duplicate username
+        if User.objects.filter(username=username).exists():
+            return Response({
+                "success": False,
+                "message": "Username already exists."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check duplicate email
+        if User.objects.filter(email=email).exists():
+            return Response({
+                "success": False,
+                "message": "Email already exists."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate password using Django's configured validators
+        try:
+            validate_password(password)
+        except ValidationError as error:
+            return Response({
+                "success": False,
+                "message": error.messages
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Split fullname
+        name_parts = fullname.split(maxsplit=1)
+
+        first_name = name_parts[0]
+        last_name = name_parts[1] if len(name_parts) > 1 else ""
+
+        try:
+            with transaction.atomic():
+
+                # Create Django user
+                new_user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name
+                )
+
+                # The signal creates the profile automatically
+                profile = new_user.profile
+
+                # Assign selected role
+                profile.role = role
+                profile.must_change_password = True
+                profile.save()
+
+            return Response({
+                "success": True,
+                "message": "Staff account created successfully.",
+                "user": {
+                    "id": new_user.id,
+                    "fullname": new_user.get_full_name(),
+                    "username": new_user.username,
+                    "email": new_user.email,
+                    "role": profile.role
+                }
+            }, status=status.HTTP_201_CREATED)
+
+        except Exception as error:
+            print("User creation error:", error)
+
+            return Response({
+                "success": False,
+                "message": "Unable to create the account. Please try again."
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("login")
+
 
 
 @api_view(["GET","POST"])
@@ -704,31 +928,111 @@ def expiry_API(request):
 
             })
 
-@require_GET
+
+ 
+
+
+@api_view(["GET"])
 def report_API(request):
-    
-    sale=Transaction.objects.filter(
-        transaction_type="sale" or "SALE"
-    ).aggregate(
-        total=Sum("quantity"))["total"] or 0
 
-    returns = Transaction.objects.filter(
-        transaction_type="return"
-    ).aggregate(
-        total=Sum("quantity")
-    )["total"] or 0
+    report_type = request.GET.get("report_type")
 
-    purchases = Transaction.objects.filter(
-        transaction_type="purchase"
-    ).aggregate(
-        total=Sum("quantity")
-    )["total"] or 0
+    from_date = request.GET.get("from_date")
+    to_date = request.GET.get("to_date")
+    medicine_id = request.GET.get("medicine_id")
 
-    return JsonResponse({
-        "success":True,
-        "purchase_quantity": purchases,
-        "sale_quantity": sale,
-        "return_quantity": returns
-    })
+    # Validate report type
+    if report_type not in ["Sales", "Inventory"]:
+        return Response({
+            "success": False,
+            "message": "Invalid report type"
+        }, status=400)
+
+    # SALES REPORT
+    if report_type == "Sales":
+
+        sales = Transaction.objects.filter(
+            transaction_type__iexact="sale"
+        ).select_related("medicine", "batch")
+
+        # Filter by starting date
+        if from_date:
+            parsed_from = parse_date(from_date)
+
+            if not parsed_from:
+                return Response({
+                    "success": False,
+                    "message": "Invalid from date"
+                }, status=400)
+
+            sales = sales.filter(
+                transaction_date__date__gte=parsed_from
+            )
+
+        # Filter by ending date
+        if to_date:
+            parsed_to = parse_date(to_date)
+
+            if not parsed_to:
+                return Response({
+                    "success": False,
+                    "message": "Invalid to date"
+                }, status=400)
+
+            sales = sales.filter(
+                transaction_date__date__lte=parsed_to
+            )
+
+        # Filter by medicine
+        if medicine_id and medicine_id != "None":
+            sales = sales.filter(medicine_id=medicine_id)
+
+        sales_data = []
+
+        for sale in sales:
+
+            sales_data.append({
+                "transaction_id": sale.id,
+                "medicine": sale.medicine.name,
+                "batch": sale.batch.batch_number if sale.batch else "N/A",
+                "quantity": sale.quantity,
+                "date": sale.transaction_date.strftime("%Y-%m-%d"),
+                "remarks": sale.remark
+            })
+
+        return Response({
+            "success": True,
+            "report_type": "Sales",
+            "sales": sales_data
+        })
 
 
+    # INVENTORY REPORT
+    elif report_type == "Inventory":
+
+        batches = Batch.objects.select_related(
+            "medicine"
+        ).all()
+
+        # Filter by medicine
+        if medicine_id and medicine_id != "None":
+            batches = batches.filter(medicine_id=medicine_id)
+
+        inventory_data = []
+
+        for batch in batches:
+
+            inventory_data.append({
+                "batch_id": batch.id,
+                "medicine": batch.medicine.name,
+                "batch": batch.batch_number,
+                "quantity": batch.quantity,
+                "manufacture_date": batch.manufacture_date.strftime("%Y-%m-%d"),
+                "expiry_date": batch.expiry_date.strftime("%Y-%m-%d")
+            })
+
+        return Response({
+            "success": True,
+            "report_type": "Inventory",
+            "inventory": inventory_data
+        })

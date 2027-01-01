@@ -35,12 +35,17 @@
               <ul class="navbar-nav">
                 <li class="nav-item dropdown dropstart">
                   <a class="avatar" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-                    <img src="images\avatar.jpg" />
+                    <img src="{% static "images\avatar.jpg" %}" />
                   </a>
                   <ul class="dropdown-menu  " >
                     <li><a class="dropdown-item" href="#">Settings</a></li>
                     <li><a class="dropdown-item" href="#">Profile</a></li>
-                    <li><a class="dropdown-item" href="register.html" style="color: red;">Logout</a></li>
+                    <form method="POST" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            Logout
+                        </button>
+                    </form>
                   </ul>
                 </li>
               </ul>
@@ -69,13 +74,13 @@
       <div id="Daily_Elements">
         <ul class="nav nav-fill nav-tabs" role="tablist">
       <li class="nav-item" id="Dashboardtab_Li" role="presentation">
-          <button class="nav-link active" id="Dashboardtab_Btn" data-bs-toggle="tab" data-bs-target="#pane1" data-bs-file="dashboard.html" type="button" role="tab"> <h6>Dashboard</h6></button>
+          <button class="nav-link active" id="Dashboardtab_Btn" data-bs-toggle="tab" data-bs-target="#pane1" data-bs-file="fragments/dashboard/" type="button" role="tab"> <h6>Dashboard</h6></button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Transactionstab_Btn" data-bs-toggle="tab" data-bs-target="#pane4" data-bs-file="transactions.html"  role="tab"> <h6>Transactions</h6> </button>
+          <button class="nav-link" id="Transactionstab_Btn" data-bs-toggle="tab" data-bs-target="#pane4" data-bs-file="fragments/transactions/"  role="tab"> <h6>Transactions</h6> </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link" id="LowStocktab_Btn" data-bs-toggle="tab" data-bs-target="#pane9" data-bs-file="low_stock.html"  role="tab"> <h6>Low Stock</h6> </button>
+          <button class="nav-link" id="LowStocktab_Btn" data-bs-toggle="tab" data-bs-target="#pane9" data-bs-file="fragments/low_stock/"  role="tab"> <h6>Low Stock</h6> </button>
         </li>
       </ul>
       </div>
@@ -83,22 +88,22 @@
         
       <ul class="nav nav-fill nav-tabs" role="tablist">
       <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Inventorytab_Btn" data-bs-toggle="tab" data-bs-target="#pane2" data-bs-file="inventory.html"  role="tab"> <h6>Inventory</h6> </button>
+          <button class="nav-link" id="Inventorytab_Btn" data-bs-toggle="tab" data-bs-target="#pane2" data-bs-file="fragments/inventory/"  role="tab"> <h6>Inventory</h6> </button>
         </li>
       <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Medicinetab_Btn" data-bs-toggle="tab" data-bs-target="#pane7" data-bs-file="medicine_management.html"  role="tab"> <h6>Medicine</h6> </button>
+          <button class="nav-link" id="Medicinetab_Btn" data-bs-toggle="tab" data-bs-target="#pane7" data-bs-file="fragments/medicine/"  role="tab"> <h6>Medicine</h6> </button>
         </li>
       <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Supplierstab_Btn" data-bs-toggle="tab" data-bs-target="#pane8" data-bs-file="supplier_management.html"  role="tab"> <h6>Suppliers</h6> </button>
+          <button class="nav-link" id="Supplierstab_Btn" data-bs-toggle="tab" data-bs-target="#pane8" data-bs-file="fragments/supplier/"  role="tab"> <h6>Suppliers</h6> </button>
         </li>
       <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Batchtab_Btn" data-bs-toggle="tab" data-bs-target="#pane10" data-bs-file="batch_management.html"  role="tab"> <h6>Batch Management</h6> </button>
+          <button class="nav-link" id="Batchtab_Btn" data-bs-toggle="tab" data-bs-target="#pane10" data-bs-file="fragments/batch_management/"  role="tab"> <h6>Batch Management</h6> </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Expirytab_Btn" data-bs-toggle="tab" data-bs-target="#pane11" data-bs-file="expiry.html"  role="tab"> <h6>Expiry</h6> </button>
+          <button class="nav-link" id="Expirytab_Btn" data-bs-toggle="tab" data-bs-target="#pane11" data-bs-file="fragments/expiry/"  role="tab"> <h6>Expiry</h6> </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link" id="Purchasetab_Btn" data-bs-toggle="tab" data-bs-target="#pane12" data-bs-file="purchase_management.html"  role="tab"> <h6>Purchases</h6> </button>
+          <button class="nav-link" id="Purchasetab_Btn" data-bs-toggle="tab" data-bs-target="#pane12" data-bs-file="fragments/purchase_management/" role="tab"> <h6>Purchases</h6> </button>
         </li>
       </ul>
 

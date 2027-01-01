@@ -19,7 +19,7 @@
                     </div>
                     <div class="col-md-6">
                         <label for="Return_Stock" class="form-label fw-semibold">Current quantity</label>
-                        <input type="number" id="Return_Stock" class="form-control bg-light" value="" readonly >
+                        <input type="number" id="Return_Stock" class="form-control bg-success" value="" readonly >
 
                     </div>
                     <div class="col-md-6">
@@ -177,6 +177,7 @@
 
         if (selectedBatch) {
             stockInput.value = selectedBatch.quantity;
+            
         } else {
             stockInput.value = "";
         }

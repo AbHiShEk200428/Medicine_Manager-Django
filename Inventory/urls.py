@@ -6,6 +6,10 @@ urlpatterns = [
     path('pharmasist_dashboard/',views.pharmacist_dashboard,name='pharmasist_dashboard'),
     path('inventory_staff_dashboard/',views.inventory_staff_dashboard,name='inventory_staff_dashboard'),
     
+    #LOGIN AND LOGOUT
+    path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+    
     path('fragments/dashboard/',views.dashboard_fragment,name='dashboard'),
     path('fragments/inventory/',views.inventory_fragment,name='inventory'),
     path('fragments/medicine/',views.medicine_fragment,name='medicine'),
@@ -19,6 +23,7 @@ urlpatterns = [
     path("fragments/return/", views.return_fragment),
     path("fragments/reports/", views.reports_fragment),
     path("fragments/users/", views.users_fragment),
+    
 
     # APIs
     path("api/medicines/", views.medicine_API),
@@ -32,7 +37,8 @@ urlpatterns = [
     path("api/inventory/",views.inventory_API),
     path("api/lowstock/",views.lowstock_API),
     path("api/expiry/",views.expiry_API),
-    path("api/report/",views.report_API),
+    path("api/reports/", views.report_API, name="report_API"),
+    path("api/users/", views.users_API, name="users_API"),
 
     #Delete and Update API
 
